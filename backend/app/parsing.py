@@ -140,7 +140,10 @@ def _parse(content: bytes, kind: str, max_pages: int, dpi: int, tessdata: str) -
                 scan = page.get_textpage_ocr(language="eng", dpi=dpi, full=True, tessdata=tessdata)
                 layout = page.get_text("dict", textpage=scan)
             else:
-                for table in page.find_tables().tables:
+                # Tables are found by their lines. Looking for them takes most of the time,
+                # so a page without any drawing is not searched.
+                found = page.find_tables().tables if page.get_cdrawings() else []
+                for table in found:
                     rows = [[(c or "").strip() for c in row] for row in table.extract()]
                     clean = []
                     for row in rows:

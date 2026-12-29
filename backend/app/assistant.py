@@ -4,7 +4,9 @@ Exact facts and calculations are answered here directly, without a model. Only q
 about documents, and questions that combine several sources, go to the agent.
 """
 
+import json
 import logging
+import re
 import time
 import uuid
 from datetime import timedelta
@@ -148,15 +150,23 @@ class McpToken(BaseModel):
     expires_in_minutes: int
 
 
-async def load_directory(db: Databases, user: Principal, tenant: TenantContext) -> Directory:
-    """The caller's own names. The question is compared with these and nothing else."""
+async def load_directory(db: Databases, tenant: TenantContext, question: str) -> Directory:
+    """The caller's own names. The question is compared with these and nothing else.
+
+    It knows 200 RFQs, open and new ones first, and any other that the question names.
+    """
     registry = db.registry(tenant)
+    named = json.dumps(re.findall(r"\bRFQ-\d{5,10}\b", question.upper()))
 
     def work(sql):
         rfqs = sql.rows(
-            "SELECT TOP 200 r.rfq_id, r.title, r.vessel_id, r.status, l.item FROM "
+            "SELECT r.rfq_id, r.title, r.vessel_id, r.status, l.item FROM "
             "procurement.rfq r JOIN procurement.rfq_line l ON l.rfq_id = r.rfq_id "
-            "ORDER BY r.created_at DESC, r.rfq_id DESC, l.line_no"
+            "WHERE r.rfq_id IN (SELECT TOP 200 rfq_id FROM procurement.rfq "
+            "ORDER BY CASE status WHEN 'OPEN' THEN 0 ELSE 1 END, created_at DESC, rfq_id DESC) "
+            "OR r.rfq_id IN (SELECT value FROM OPENJSON(?)) "
+            "ORDER BY r.created_at DESC, r.rfq_id DESC, l.line_no",
+            named,
         )
         items = sql.rows("SELECT DISTINCT item FROM procurement.purchase_transaction ORDER BY item")
         return rfqs, [i["item"] for i in items]
@@ -203,7 +213,13 @@ async def _direct(route: Route, tools: Tools) -> dict[str, Any]:
         return {"lead": " ".join(x.text for x in facts), "facts": facts}
     if route.intent == "ELIGIBLE_LIST":
         arguments = {"vessel_id": vessel} if vessel else {}
-        facts = f.eligible_facts(await tools.call("eligible_supplier_list", arguments))
+        found = await tools.call("eligible_supplier_list", arguments)
+        facts = f.eligible_facts(found)
+        if route.inverse:
+            facts = f.supplier_facts(found.not_eligible)
+            names = ", ".join(f"{s.legal_name} ({s.supplier_id})" for s in found.not_eligible)
+            lead = f"Suppliers that may not receive orders: {names or 'none'}."
+            return {"lead": lead, "facts": facts}
         return {"lead": facts[0].text, "facts": facts}
     if route.intent == "VESSEL_ASSIGNMENTS":
         found = await tools.call("vessel_supplier_assignment_lookup", {"vessel_id": vessel})
@@ -213,6 +229,13 @@ async def _direct(route: Route, tools: Tools) -> dict[str, Any]:
         supplier = e.supplier_ids[0] if e.supplier_ids else None
         if e.unknown_ids:
             lead = f"{e.unknown_ids[0]} is not one of your records."
+            return {"status": "ABSTAINED", "lead": lead}
+        if e.unknown_names:
+            # Without this, the purchases of all suppliers would look like the answer.
+            lead = (
+                f"{e.unknown_names[0]} does not clearly name one of your suppliers or vessels. "
+                "Use the full name or the number."
+            )
             return {"status": "ABSTAINED", "lead": lead}
         chosen = {"supplier_id": supplier, "vessel_id": vessel, "item": e.item}
         chosen = {k: v for k, v in chosen.items() if v}
@@ -263,7 +286,7 @@ async def answer_question(
     if await runs.count_documents(recent, limit=limit) >= limit:
         raise AppError(429, "too_many_questions", "Too many questions. Wait a minute.")
 
-    directory = await load_directory(db, user, tenant)
+    directory = await load_directory(db, tenant, question)
     route = decide(question, directory)
     budget = Budget(settings.agent_max_model_calls, settings.agent_max_tool_calls)
     run = None

@@ -7,6 +7,8 @@ from decimal import Decimal
 import mssql_python
 import pytest
 from conftest import TESSDATA, offline_model, wait_for
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from test_workflows import APPROVER, BLUE, FINANCE, NORTH, STAFF, Erp
 
 from app.config import REPO_ROOT
@@ -125,6 +127,25 @@ def test_a_document_is_read_reviewed_and_accepted(erp):
 
 
 @pytest.mark.skipif(not (TESSDATA / "eng.traineddata").is_file(), reason="no OCR data")
+def test_the_trace_of_a_document_shows_every_step_and_no_content(erp):
+    exporter = InMemorySpanExporter()
+    erp.worker.tracer_provider.add_span_processor(SimpleSpanProcessor(exporter))
+    number = f"FICT-QM-{uuid.uuid4().int % 10**9}"
+    erp.read(fresh(Certificate_number=number))
+
+    def finished():
+        spans = exporter.get_finished_spans()
+        root = [s for s in spans if s.name == "process document.received"]
+        return root and [s for s in spans if s.context.trace_id == root[0].context.trace_id]
+
+    spans = wait_for(finished)
+    assert {"parse document", "extract fields", "mongodb find"} <= {s.name for s in spans}
+    root = next(s for s in spans if s.parent is None)
+    assert root.attributes["app.client_id"] == NORTH and root.attributes["app.correlation_id"]
+    written = " ".join(s.to_json() for s in spans)
+    assert number not in written and "Harbour Crest" not in written
+
+
 def test_a_scan_is_read_with_ocr(erp):
     document = erp.read(sample(3), owner="SUP-002")
     assert (document["status"], document["read_by"]) == ("NEEDS_REVIEW", "OCR")

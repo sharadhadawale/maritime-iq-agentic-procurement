@@ -7,6 +7,7 @@ Delivery is at least once, so every handler is safe to repeat.
 import asyncio
 import logging
 import signal
+import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 
@@ -26,6 +27,7 @@ from app.observability import (
     build_tracer_provider,
     configure_logging,
     correlation_id,
+    error_category,
     span,
     use_tracer,
 )
@@ -171,7 +173,12 @@ class SyncWorker:
         except ValidationError:
             await self._move(message, self._topology.dead, attempt, "invalid message")
             return
-        token = correlation_id.set(event.correlation_id)
+        token, started = correlation_id.set(event.correlation_id), time.perf_counter()
+        about = {"event_type": event.event_type, "client_id": event.client_id, "attempt": attempt}
+
+        def timed() -> dict:
+            return about | {"duration_ms": round((time.perf_counter() - started) * 1000, 2)}
+
         try:
             with span(
                 f"process {event.event_type}",
@@ -197,10 +204,11 @@ class SyncWorker:
                 await self._track(event, status, attempt, reason)
             except Exception as failure:
                 logger.warning("could not record event status (%s)", type(failure).__name__)
+            logger.warning("event failed", extra=timed() | {"error_category": error_category(exc)})
             await self._move(message, queue, attempt + (status == "RETRYING"), reason)
         else:
             await message.ack()
-            logger.info("%s processed", event.event_type)
+            logger.info("event processed", extra=timed())
         finally:
             correlation_id.reset(token)
 

@@ -1,0 +1,284 @@
+{
+ "measured_at": "2026-12-29T17:10+00:00",
+ "computer": {
+  "system": "Windows 11 (10.0.26300)",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "logical_processors": 8
+ },
+ "queries": {
+  "SQL Server: open and close a connection": {
+   "n": 100,
+   "p50_ms": 3.5,
+   "p95_ms": 6.5,
+   "max_ms": 9.1
+  },
+  "SQL Server: purchase totals by item": {
+   "n": 100,
+   "p50_ms": 1.9,
+   "p95_ms": 3.6,
+   "max_ms": 4.9
+  },
+  "PostgreSQL: open and close a connection": {
+   "n": 100,
+   "p50_ms": 16.6,
+   "p95_ms": 28.9,
+   "max_ms": 67.9
+  },
+  "Embedding of one question (local model)": {
+   "n": 100,
+   "p50_ms": 9.5,
+   "p95_ms": 13.3,
+   "max_ms": 21.8
+  },
+  "PostgreSQL: hybrid search": {
+   "n": 100,
+   "p50_ms": 2.1,
+   "p95_ms": 3.4,
+   "max_ms": 5.3
+  },
+  "MongoDB: one supplier": {
+   "n": 100,
+   "p50_ms": 1.6,
+   "p95_ms": 2.2,
+   "max_ms": 3.6
+  }
+ },
+ "load": {
+  "first_question_after_a_start_ms": {
+   "document question": 753,
+   "agent": 725
+  },
+  "warm": {
+   "Read one supplier (MongoDB, SQL Server)": [
+    {
+     "n": 200,
+     "p50_ms": 18.4,
+     "p95_ms": 27.5,
+     "max_ms": 85.1,
+     "together": 1,
+     "requests": 200,
+     "per_second": 49.8,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 200,
+     "p50_ms": 39.9,
+     "p95_ms": 53.3,
+     "max_ms": 100.2,
+     "together": 5,
+     "requests": 200,
+     "per_second": 121.0,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 200,
+     "p50_ms": 78.2,
+     "p95_ms": 130.0,
+     "max_ms": 179.6,
+     "together": 10,
+     "requests": 200,
+     "per_second": 113.3,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 200,
+     "p50_ms": 231.5,
+     "p95_ms": 300.3,
+     "max_ms": 417.9,
+     "together": 20,
+     "requests": 200,
+     "per_second": 84.2,
+     "failed": 0,
+     "timeouts": 0
+    }
+   ],
+   "Create an RFQ (SQL Server, outbox)": [
+    {
+     "n": 100,
+     "p50_ms": 58.0,
+     "p95_ms": 72.1,
+     "max_ms": 92.8,
+     "together": 1,
+     "requests": 100,
+     "per_second": 16.7,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 100,
+     "p50_ms": 111.5,
+     "p95_ms": 170.0,
+     "max_ms": 233.9,
+     "together": 5,
+     "requests": 100,
+     "per_second": 41.8,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 100,
+     "p50_ms": 213.8,
+     "p95_ms": 367.6,
+     "max_ms": 416.1,
+     "together": 10,
+     "requests": 100,
+     "per_second": 42.8,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 100,
+     "p50_ms": 493.8,
+     "p95_ms": 637.2,
+     "max_ms": 727.6,
+     "together": 20,
+     "requests": 100,
+     "per_second": 38.3,
+     "failed": 0,
+     "timeouts": 0
+    }
+   ],
+   "Assistant: exact fact": [
+    {
+     "n": 200,
+     "p50_ms": 54.4,
+     "p95_ms": 123.0,
+     "max_ms": 420.1,
+     "together": 1,
+     "requests": 200,
+     "per_second": 14.4,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 200,
+     "p50_ms": 105.0,
+     "p95_ms": 137.3,
+     "max_ms": 270.2,
+     "together": 5,
+     "requests": 200,
+     "per_second": 43.7,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 200,
+     "p50_ms": 195.1,
+     "p95_ms": 310.6,
+     "max_ms": 348.9,
+     "together": 10,
+     "requests": 200,
+     "per_second": 45.4,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 200,
+     "p50_ms": 512.2,
+     "p95_ms": 626.6,
+     "max_ms": 659.6,
+     "together": 20,
+     "requests": 200,
+     "per_second": 38.4,
+     "failed": 0,
+     "timeouts": 0
+    }
+   ],
+   "Assistant: document question": [
+    {
+     "n": 100,
+     "p50_ms": 158.0,
+     "p95_ms": 227.4,
+     "max_ms": 315.2,
+     "together": 1,
+     "requests": 100,
+     "per_second": 6.0,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 100,
+     "p50_ms": 359.0,
+     "p95_ms": 435.1,
+     "max_ms": 469.5,
+     "together": 5,
+     "requests": 100,
+     "per_second": 13.8,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 100,
+     "p50_ms": 841.3,
+     "p95_ms": 1036.8,
+     "max_ms": 1296.1,
+     "together": 10,
+     "requests": 100,
+     "per_second": 11.6,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 100,
+     "p50_ms": 1522.3,
+     "p95_ms": 2245.6,
+     "max_ms": 2306.1,
+     "together": 20,
+     "requests": 100,
+     "per_second": 11.7,
+     "failed": 0,
+     "timeouts": 0
+    }
+   ],
+   "Assistant: recommendation (agent)": [
+    {
+     "n": 60,
+     "p50_ms": 661.3,
+     "p95_ms": 1165.2,
+     "max_ms": 1341.3,
+     "together": 1,
+     "requests": 60,
+     "per_second": 1.4,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 60,
+     "p50_ms": 1904.5,
+     "p95_ms": 2671.6,
+     "max_ms": 2968.4,
+     "together": 5,
+     "requests": 60,
+     "per_second": 2.4,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 60,
+     "p50_ms": 6161.2,
+     "p95_ms": 7955.6,
+     "max_ms": 8238.7,
+     "together": 10,
+     "requests": 60,
+     "per_second": 1.6,
+     "failed": 0,
+     "timeouts": 0
+    },
+    {
+     "n": 60,
+     "p50_ms": 7383.9,
+     "p95_ms": 8648.4,
+     "max_ms": 8669.3,
+     "together": 20,
+     "requests": 60,
+     "per_second": 2.6,
+     "failed": 0,
+     "timeouts": 0
+    }
+   ]
+  }
+ }
+}

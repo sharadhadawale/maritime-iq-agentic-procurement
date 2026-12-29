@@ -8,6 +8,7 @@ import uuid
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
+from opentelemetry.sdk.trace import TracerProvider
 from psycopg import sql as pg
 from pymongo import MongoClient
 
@@ -19,6 +20,7 @@ from app.main import create_app
 from app.mcp_server import create_mcp_app
 from app.messaging import Topology, connect
 from app.model_gateway import MockProvider, ModelGateway
+from app.observability import use_tracer
 from app.tenancy import TenantContext
 from app.worker import SyncWorker, business_handler
 
@@ -183,6 +185,7 @@ class WorkerThread:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.model = SwitchModel()
+        self.tracer_provider = TracerProvider()  # A test may add an exporter.
         self.topology = Topology(prefix=f"test-{uuid.uuid4().hex[:8]}.")
 
     def start(self) -> None:
@@ -194,6 +197,7 @@ class WorkerThread:
     async def _run(self) -> None:
         self._loop, self._stop = asyncio.get_running_loop(), asyncio.Event()
         self._ready.set()
+        use_tracer(self.tracer_provider)
         databases = Databases(self.settings)
         handler = business_handler(databases, self.model)
         try:

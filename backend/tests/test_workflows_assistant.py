@@ -17,6 +17,7 @@ from test_workflows_documents import CREST
 from app.agent import Citation, Claim, Draft
 from app.model_gateway import MockProvider, ModelError, ModelGateway
 from app.samples import render
+from app.tenancy import TenantContext
 
 pytestmark = pytest.mark.integration
 FLAGSHIP = (
@@ -336,6 +337,7 @@ def test_one_trace_follows_a_question_and_holds_no_business_data(erp, flagship):
     mine = [s for s in spans if s.context.trace_id == root.context.trace_id]
     names = {s.name for s in mine}
     assert {"agent.generate", "agent.finish", "tool search_evidence"} <= names
+    assert {"mongodb find", "postgresql transaction"} <= names
     if not answer["diagnostics"]["stored_answer_used"]:
         chat = next(s for s in mine if s.name.startswith("chat "))
         assert chat.attributes["app.purpose"] == "answer"
@@ -359,6 +361,30 @@ def test_developers_see_how_each_route_performs(erp, flagship):
     assert after["AGENT"]["rules_instead_of_model"] == before["AGENT"]["rules_instead_of_model"] + 1
     assert after["AGENT"]["p95_ms"] >= after["AGENT"]["median_ms"] > 0
     assert after["DENIED"]["denied"] == after["DENIED"]["questions"] > 0
+
+
+def test_an_rfq_older_than_the_newest_200_is_still_known(erp, flagship):
+    """Found by the load test: 200 newer ones made it "not one of your RFQs"."""
+    tenant = TenantContext(NORTH)
+
+    def add(sql):
+        sql.run(
+            "INSERT INTO procurement.rfq (rfq_id, title, vessel_id, currency, quote_due, "
+            "required_by, status, version, created_by, created_at) SELECT TOP 201 "
+            "CONCAT('RFQ-8', FORMAT(ROW_NUMBER() OVER (ORDER BY object_id), '0000')), 'Newer', "
+            "?, 'USD', '2027-01-01', '2027-02-01', 'AWARDED', 1, 'test', "
+            "DATEADD(hour, 1, SYSUTCDATETIME()) FROM sys.all_objects",
+            OCEAN_STAR,
+        )
+        sql.run(
+            "INSERT INTO procurement.rfq_line (rfq_id, line_no, item, quantity, unit) "
+            "SELECT rfq_id, 1, 'Shackle', 1, 'EA' FROM procurement.rfq WHERE rfq_id LIKE 'RFQ-8%'"
+        )
+
+    erp.database(lambda db: db.sql_transaction(tenant, add))
+    # The application may not delete RFQs, so they stay. The older one is open, so it still counts.
+    for question in (f"Recommend a supplier for {flagship['rfq_id']}", FLAGSHIP):
+        assert erp.ask(question)["recommendation"]["rfq_id"] == flagship["rfq_id"]
 
 
 def test_without_a_departure_or_an_rfq_the_assistant_says_so(erp, flagship):

@@ -60,6 +60,16 @@ No supplier filter is set for the new questions, so they are harder.
 - **The similarity limit is not enough.** Near-miss questions, such as "How heavy is the
   BAP-115?", are as similar as real ones: it refuses 5 of 12 and 0 of 6. A later check of
   the passage's words now refuses 12 of 12 and 5 of 6.
+- **Words count more.** In the fusion, the keyword list now has a weight of 1.5. It was
+  chosen with the development questions:
+
+  | Weight of keywords | First place, 42 development | MRR | First place, 20 held-out | MRR |
+  |---|---|---|---|---|
+  | 1 | 32 | 0.87 | 15 | 0.84 |
+  | **1.5** | **35** | **0.91** | **16** | **0.87** |
+
+  All passages are among the first five in both cases, so only the order improves. The tables
+  above were measured with weight 1.
 - **Smaller passages** (120/20) had a better order on the held-out questions (0.98), but not
   on the development ones (0.87 for both). They are worth another look with real documents.
 

@@ -1,6 +1,6 @@
 {
  "development": {
-  "measured_at": "2026-12-29T15:32+00:00",
+  "measured_at": "2026-12-29T17:16+00:00",
   "routing": {
    "passed": 30,
    "of": 30,
@@ -103,40 +103,40 @@
   "latency": {
    "AGENT": {
     "questions": 4,
-    "median_ms": 384,
-    "p95_ms": 702,
-    "slowest_ms": 702
+    "median_ms": 412,
+    "p95_ms": 736,
+    "slowest_ms": 736
    },
    "CALCULATION": {
     "questions": 2,
-    "median_ms": 62,
-    "p95_ms": 138,
-    "slowest_ms": 138
+    "median_ms": 84,
+    "p95_ms": 164,
+    "slowest_ms": 164
    },
    "DENIED": {
     "questions": 18,
     "median_ms": 18,
-    "p95_ms": 56,
-    "slowest_ms": 56
+    "p95_ms": 26,
+    "slowest_ms": 26
    },
    "DOCUMENTS": {
     "questions": 47,
-    "median_ms": 179,
-    "p95_ms": 253,
-    "slowest_ms": 421
+    "median_ms": 176,
+    "p95_ms": 392,
+    "slowest_ms": 399
    },
    "LOOKUP": {
     "questions": 6,
-    "median_ms": 36,
-    "p95_ms": 39,
-    "slowest_ms": 39
+    "median_ms": 37,
+    "p95_ms": 51,
+    "slowest_ms": 51
    }
   },
   "size": {
    "model_calls": 46,
-   "average_tokens_in": 1132,
-   "largest_tokens_in": 2000,
-   "average_tokens_out": 96,
+   "average_tokens_in": 1138,
+   "largest_tokens_in": 1986,
+   "average_tokens_out": 97,
    "estimated_usd_per_call": 0.0065
   },
   "false_statements": {
@@ -188,12 +188,11 @@
   }
  },
  "held_out": {
-  "measured_at": "2026-12-29T15:33+00:00",
+  "measured_at": "2026-12-29T17:16+00:00",
   "routing": {
-   "passed": 21,
+   "passed": 22,
    "of": 30,
    "wrong": [
-    "Are we permitted to buy from Westquay? -> PURCHASE_HISTORY, not SUPPLIER_STATUS",
     "What state is Polar Mast Rigging in? -> DOCUMENT_QUESTION, not SUPPLIER_STATUS",
     "Give me all suppliers we can currently use -> DOCUMENT_QUESTION, not ELIGIBLE_LIST",
     "What suppliers does the Northern Ember have? -> DOCUMENT_QUESTION, not VESSEL_ASSIGNMENTS",
@@ -316,40 +315,40 @@
   "latency": {
    "AGENT": {
     "questions": 3,
-    "median_ms": 227,
-    "p95_ms": 497,
-    "slowest_ms": 497
+    "median_ms": 299,
+    "p95_ms": 656,
+    "slowest_ms": 656
    },
    "CALCULATION": {
     "questions": 3,
-    "median_ms": 55,
-    "p95_ms": 109,
-    "slowest_ms": 109
+    "median_ms": 131,
+    "p95_ms": 165,
+    "slowest_ms": 165
    },
    "DENIED": {
     "questions": 2,
-    "median_ms": 17,
-    "p95_ms": 22,
-    "slowest_ms": 22
+    "median_ms": 20,
+    "p95_ms": 21,
+    "slowest_ms": 21
    },
    "DOCUMENTS": {
     "questions": 41,
-    "median_ms": 171,
-    "p95_ms": 237,
-    "slowest_ms": 275
+    "median_ms": 186,
+    "p95_ms": 265,
+    "slowest_ms": 282
    },
    "LOOKUP": {
     "questions": 9,
-    "median_ms": 45,
-    "p95_ms": 61,
-    "slowest_ms": 61
+    "median_ms": 51,
+    "p95_ms": 98,
+    "slowest_ms": 98
    }
   },
   "size": {
    "model_calls": 38,
-   "average_tokens_in": 1072,
-   "largest_tokens_in": 1990,
-   "average_tokens_out": 79,
+   "average_tokens_in": 1081,
+   "largest_tokens_in": 1976,
+   "average_tokens_out": 80,
    "estimated_usd_per_call": 0.0059
   },
   "false_statements": {

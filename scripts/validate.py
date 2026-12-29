@@ -158,6 +158,12 @@ def ask(question: str, correlation_id: str = "validate") -> dict:
     return call("POST", "/assistant/questions", "dev.northstar", body, correlation_id)
 
 
+def whole_order() -> bool:
+    """The P1 demo registers a new company and stops with an error at the first failed step."""
+    done = subprocess.run([sys.executable, ROOT / "scripts" / "demo.py"], capture_output=True)
+    return done.returncode == 0
+
+
 def save_card() -> int:
     """Saves SUP-001's Contact Card again, unchanged. Returns its new version."""
     path = "/suppliers/SUP-001/contact-card"
@@ -266,6 +272,7 @@ def main() -> int:
         "Without index, tools and trace viewer: facts still work, and nothing is invented",
         (lookup["status"], search["status"], search["claims"]) == ("ANSWERED", "ABSTAINED", []),
     )
+    report("Without them, a whole order runs from registration to acknowledgement", whole_order())
     compose("start", "postgres", "mcp", "jaeger")
     recovered = wait_for(lambda: states().get("mcp") == "healthy" and down() == set(), 60)
     report(

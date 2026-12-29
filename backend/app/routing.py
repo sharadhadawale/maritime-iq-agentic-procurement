@@ -64,6 +64,7 @@ class Entities(BaseModel):
     rfq_ids: list[str] = []
     item: str | None = None
     unknown_ids: list[str] = []
+    unknown_names: list[str] = []
     rfq_assumed: bool = False
 
 
@@ -71,6 +72,7 @@ class Route(BaseModel):
     kind: Kind
     intent: Intent
     entities: Entities = Entities()
+    inverse: bool = False  # Asks for the suppliers that may NOT be used.
 
 
 # A command may start the sentence or follow words such as "please" or "and".
@@ -130,7 +132,7 @@ _COMPARE = _has(
 )
 _QUOTE = _has(r"\b(quotes?|quotations?|quoted|offers?|bids?|prices?)\b")
 _HISTORY = _has(
-    r"\b(history|historical|purchased?|purchases|bought|buy|past orders?|previous orders?"
+    r"\b(history|historical|ordered|purchased?|purchases|bought|buy|past orders?|previous orders?"
     r"|last orders?|earlier orders?|spend|spent|delivered late|late deliver\w+|on time|on-time"
     r"|deliver(?:y|ies) (?:record|performance)|how reliable|reliable)\b"
 )
@@ -143,6 +145,10 @@ _ELIGIBLE = _has(
     r"\b(eligible|approved|allowed|blacklisted|ineligible|may (?:we )?(?:order|buy|use)"
     r"|(?:we|i) (?:may|can) (?:order|buy|use))\b"
 )
+_NOT_ELIGIBLE = _has(
+    r"\b(ineligible|blacklisted|blocked|not (?:\w+ )?(?:eligible|approved|allowed))\b"
+)
+_MAY_WE = _has(r"\b(allowed|permitted|authori[sz]ed|may (?:we|i)|can (?:we|i))\b")
 _LIST = _has(r"\b(which|list|show|what|who|all|how many|give me)\b")
 _SUPPLIERS = _has(r"\b(suppliers|vendors|companies|who)\b")
 _ASSIGNED = _has(r"\b(assigned|assignments?|serves?|serving|on board|onboard)\b")
@@ -157,6 +163,40 @@ def _mentions(name: str, text: str) -> bool:
     words = normalise_name(name).split()
     short = " ".join(words[:2]) if len(words) > 2 else " ".join(words)
     return bool(short) and f" {short} " in f" {text} "
+
+
+def _by_first_word(question: str, directory: Directory) -> list[str]:
+    """ "Westquay" alone, if only one of the caller's names starts with it.
+
+    Not at the start of a sentence, where any word has a capital letter.
+    """
+    names = directory.suppliers | {
+        i: re.sub(r"^M[VTS] ", "", name) for i, name in directory.vessels.items()
+    }
+    firsts = {i: name.split()[0] for i, name in names.items()}
+    found = [
+        i
+        for i, word in firsts.items()
+        if len(word) >= 5
+        and list(firsts.values()).count(word) == 1
+        and re.search(rf"(?<=[a-z,] ){re.escape(word)}\b(?!\s+[A-Z])", question)
+    ]
+    return found
+
+
+_NAME = re.compile(
+    r"\b(?:from|with|at|by|of|for)\s+((?:M[VTS]\s+)?[A-Z][a-z][\w&-]*(?:\s+[A-Z][\w&-]*)*)"
+)
+_MONTHS = set(
+    "January February March April May June July August September October November December".split()
+)
+
+
+def _unknown_names(question: str, item: str | None) -> list[str]:
+    """Names after "from", "of" and the like, when nothing in the question was recognised."""
+    bought = _words(item or "")
+    found = [n for n in _NAME.findall(question) if n.split()[0] not in _MONTHS]
+    return [n for n in found if not _words(n) & bought]
 
 
 def _words(text: str) -> set[str]:
@@ -178,10 +218,13 @@ def find_entities(question: str, directory: Directory) -> Entities:
     suppliers = re.findall(r"\bSUP-\d{3,6}\b", upper)
     named = [i for i, name in directory.suppliers.items() if _mentions(name, text)]
     full = [i for i in named if normalise_name(directory.suppliers[i]) in text]
+    short = _by_first_word(question, directory)
+    named += [i for i in short if i in directory.suppliers and i not in named]
     vessels = re.findall(r"\bVSL-[A-Z0-9]{1,10}\b", upper)
     vessels += [
         i for i, name in directory.vessels.items() if _mentions(re.sub(r"^M[VTS] ", "", name), text)
     ]
+    vessels += [i for i in short if i in directory.vessels]
     rfqs = re.findall(r"\bRFQ-\d{5,10}\b", upper)
     known = {*directory.suppliers, *directory.vessels, *(r.rfq_id for r in directory.rfqs)}
     all_ids = [*suppliers, *(full or named), *vessels, *rfqs]
@@ -192,6 +235,8 @@ def find_entities(question: str, directory: Directory) -> Entities:
         unknown_ids=sorted({i for i in all_ids if i not in known}),
         item=_find_item(text, directory.items),
     )
+    if not (entities.supplier_ids or entities.vessel_ids or entities.unknown_ids):
+        entities.unknown_names = _unknown_names(question, entities.item)
     if not rfqs and (entities.vessel_ids or entities.supplier_ids):
         # "pump for Ocean Star" means the newest open RFQ of that vessel with such an item.
         asked = _words(question)
@@ -227,13 +272,16 @@ def decide(question: str, directory: Directory) -> Route:
             return route("CALCULATION", "SUPPLIER_SCORES")
         if _QUOTE(text) and entities.rfq_ids and not entities.rfq_assumed:
             return route("CALCULATION", "QUOTE_COMPARISON")
+        if entities.supplier_ids and _MAY_WE(text):
+            return route("LOOKUP", "SUPPLIER_STATUS")
         if _HISTORY(text):
             return route("LOOKUP", "PURCHASE_HISTORY")
         if entities.vessel_ids and (_ASSIGNED(text) and not _ELIGIBLE(text)):
             return route("LOOKUP", "VESSEL_ASSIGNMENTS")
         named = entities.supplier_ids or entities.unknown_ids
         if not named and _LIST(text) and _SUPPLIERS(text) and _ELIGIBLE(text):
-            return route("LOOKUP", "ELIGIBLE_LIST")
+            found = route("LOOKUP", "ELIGIBLE_LIST")
+            return found.model_copy(update={"inverse": bool(_NOT_ELIGIBLE(text))})
         about_product = re.search(r"\b[A-Z]{2,5}-\d{2,4}\b", re.sub(r"\bSUP-\d+", "", text))
         if _STATUS(text) and (named or not about_product):
             return route("LOOKUP", "SUPPLIER_STATUS")
@@ -249,6 +297,8 @@ def decide(question: str, directory: Directory) -> Route:
             return route("AGENT", "COMPARISON_ANALYSIS")
         if _COMPLIANCE(text):
             return route("AGENT", "COMPLIANCE")
+        if _HISTORY(text) and entities.unknown_names:
+            return route("LOOKUP", "PURCHASE_HISTORY")  # It says that the name is not known.
         if _HISTORY(text):
             return route("AGENT", "HISTORY_ANALYSIS")
         if entities.supplier_ids or entities.rfq_ids or entities.vessel_ids:

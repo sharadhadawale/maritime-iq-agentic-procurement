@@ -206,7 +206,7 @@ from the [retrieval evaluation](RETRIEVAL-EVALUATION.md).
 **Search.** The live records give the list of documents that the caller may read now, and
 that list is part of the search query. A withdrawn document is therefore never a
 candidate, even before the worker has removed it. Results by meaning and by words are
-joined by reciprocal rank fusion, then filtered by similarity, repeats and a token budget.
+joined by reciprocal rank fusion, in which words count 1.5 times, then filtered by similarity, repeats and a token budget.
 
 **Tools.** Eight read-only tools, described in the [MCP guide](MCP.md). Simple facts call
 them directly. The agent calls the same code through the real MCP server, with a
@@ -255,15 +255,20 @@ answer format, and records tokens and estimated cost for each client.
 **High-level design.** P4 adds no feature for the buyer. It measures the assistant, shows
 what happens inside a question, and fixes what is installed. The ERP core is unchanged.
 
-**Evaluation.** [`quality.py`](../backend/tests/quality.py) runs the labelled questions of
-[`cases.json`](../data/evaluation/cases.json) against the whole system on throw-away
-databases. It is also a test: `test.ps1` fails if safety breaks or quality falls below a
-limit. See [the evaluation](EVALUATION.md) for the method and results.
+**Evaluation.** Two sets of labelled questions run against the whole system on throw-away
+databases. [`quality.py`](../backend/tests/quality.py) covers attacks and false statements,
+and [`benchmark.py`](../backend/tests/benchmark.py) covers documents, search, the agent and
+cost. Both are also tests: `test.ps1` fails if safety breaks. A separate run measures load.
+See the [benchmark](BENCHMARK.md) and the [evaluation](EVALUATION.md).
 
 **Traces.** Each request starts a trace. The agent's steps, tool calls, the MCP server's
-work and the model call are spans in it, because the API sends the standard `traceparent`
-header to the MCP server. An event waits in the outbox, so the worker starts a trace of its
-own, joined by `app.correlation_id`. The same ID is in the logs and in `X-Correlation-ID`.
+work, database access and the model call are spans in it, because the API sends the standard
+`traceparent` header to the MCP server. An event waits in the outbox, so the worker starts a
+trace of its own, with a span for reading and one for extracting a document. It is joined by
+`app.correlation_id`. The same ID is in the logs and in `X-Correlation-ID`.
+
+**Logs.** One JSON line for each request and event, with client, duration, attempt and an
+error category: timeout, model, dependency, refused or internal.
 
 | A span may hold | A span never holds |
 |---|---|
@@ -328,6 +333,9 @@ a guide, and the buyer may choose any valid quotation.
 
 ## Decisions
 
+The ten most important ones, with context and alternatives, are the
+[decision records](DECISIONS.md). This list also has the smaller ones.
+
 1. **Isolation is enforced twice.** The API checks the signed token, and MongoDB
    and SQL Server refuse the wrong account.
 2. **The dropdown grants nothing.** It only names a client the token must list.
@@ -376,8 +384,8 @@ a guide, and the buyer may choose any valid quotation.
     cannot change one.
 24. **Reranking is left out.** P4 tried it again with 62 answerable questions. The right
     passage was already among the five for all of them, and it adds about 0.8 s.
-25. **Held-out questions decide no rule.** Otherwise the numbers would only show that the
-    system knows its own test.
+25. **Held-out questions are used once.** Once they lead to a fix, as some in the benchmark
+    did, only their first result is independent, and new ones are needed.
 26. **A refusal is better than a wrong answer.** The limit for answering by rules was chosen
     for few wrong answers, not for many right ones.
 27. **The trace viewer is optional.** No service waits for it.

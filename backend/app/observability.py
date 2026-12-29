@@ -16,7 +16,7 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request
-from opentelemetry import context, propagate
+from opentelemetry import context, propagate, trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
@@ -26,13 +26,17 @@ from opentelemetry.sdk.trace.export import (
     SimpleSpanProcessor,
 )
 from opentelemetry.trace import NoOpTracer, Span, SpanKind, Status, StatusCode, Tracer
+from pymongo import monitoring
 
 from app.config import Settings
 
 _tracer: ContextVar[Tracer] = ContextVar("tracer", default=NoOpTracer())  # noqa: B039
 correlation_id: ContextVar[str] = ContextVar("correlation_id", default="-")
 _VALID_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
-_EXTRA_FIELDS = ("method", "path", "status", "duration_ms", "client_id")
+_EXTRA_FIELDS = (
+    "method", "path", "status", "duration_ms", "client_id", "event_type", "attempt",
+    "error_category",
+)  # fmt: skip
 
 logger = logging.getLogger("app.request")
 
@@ -79,6 +83,22 @@ def use_tracer(provider: TracerProvider) -> None:
     _tracer.set(provider.get_tracer("app"))
 
 
+def error_category(exc: BaseException) -> str:
+    """A few fixed words, so that failures can be counted without reading their text."""
+    names = {c.__name__ for c in type(exc).__mro__}
+    if names & {"TimeoutError", "CancelledError", "ServerSelectionTimeoutError"}:
+        return "timeout"
+    if names & {"ModelError"}:
+        return "model"
+    if names & {"PyMongoError", "AMQPError", "ConnectionError"} or type(exc).__module__.split(".")[
+        0
+    ] in ("mssql_python", "psycopg", "aiormq"):
+        return "dependency"
+    if names & {"AppError", "ValidationError", "PermanentError", "ParseError", "ToolError"}:
+        return "refused"
+    return "internal"
+
+
 @contextmanager
 def span(name: str, kind: SpanKind = SpanKind.INTERNAL, **attributes) -> Iterator[Span]:
     """A step inside the current trace. An error leaves only the name of its type."""
@@ -93,8 +113,50 @@ def span(name: str, kind: SpanKind = SpanKind.INTERNAL, **attributes) -> Iterato
             yield current
         except Exception as exc:
             current.set_attribute("error.type", type(exc).__name__)
+            current.set_attribute("app.error_category", error_category(exc))
             current.set_status(Status(StatusCode.ERROR))
             raise
+
+
+def in_trace() -> bool:
+    return trace.get_current_span().get_span_context().is_valid
+
+
+@contextmanager
+def step(name: str, kind: SpanKind = SpanKind.INTERNAL, **attributes) -> Iterator[Span]:
+    """Like `span`, but only inside a trace. The worker's polling alone starts none."""
+    if in_trace():
+        with span(name, kind, **attributes) as current:
+            yield current
+    else:
+        yield trace.INVALID_SPAN
+
+
+class MongoSpans(monitoring.CommandListener):
+    """Command name and time only. The command itself holds business data."""
+
+    def started(self, event) -> None: ...
+
+    def succeeded(self, event) -> None:
+        self._write(event, None)
+
+    def failed(self, event) -> None:
+        self._write(event, "dependency")
+
+    def _write(self, event, category: str | None) -> None:
+        if not in_trace():
+            return
+        end = time.time_ns()
+        done = _tracer.get().start_span(
+            f"mongodb {event.command_name}",
+            kind=SpanKind.CLIENT,
+            start_time=end - event.duration_micros * 1000,
+            attributes={"db.system.name": "mongodb"},
+        )
+        if category:
+            done.set_attribute("app.error_category", category)
+            done.set_status(Status(StatusCode.ERROR))
+        done.end(end)
 
 
 def outgoing_headers() -> dict[str, str]:
@@ -145,6 +207,7 @@ def install_request_middleware(app: FastAPI, provider: TracerProvider) -> None:
                 except Exception as exc:
                     logger.exception("unhandled error")
                     current.set_attribute("error.type", type(exc).__name__)
+                    current.set_attribute("app.error_category", error_category(exc))
                     response = error_response(500, "internal_error", "Something went wrong.")
                 if response.status_code >= 500:
                     current.set_status(Status(StatusCode.ERROR))

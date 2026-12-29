@@ -27,6 +27,8 @@ from app.parsing import Page
 from app.tenancy import TenantContext
 
 RRF_K = 60  # From the paper that introduced reciprocal rank fusion.
+# Chosen by measurement: docs/RETRIEVAL-EVALUATION.md.
+KEYWORD_WEIGHT = 1.5
 NEUTRALISED = "[text that looks like an instruction was removed]"
 # This only reduces noise. What protects the system is that documents are data, that no
 # tool can change anything, and that code checks every answer.
@@ -143,14 +145,19 @@ def candidates(
     return pg.execute(_CANDIDATES, values).fetchall()
 
 
-def fuse(rows: list[dict[str, Any]], methods=("semantic_rank", "keyword_rank")) -> list[dict]:
+def fuse(
+    rows: list[dict[str, Any]],
+    methods=("semantic_rank", "keyword_rank"),
+    keyword_weight: float = KEYWORD_WEIGHT,
+) -> list[dict]:
     """Reciprocal rank fusion: only positions count, so the two scales need no tuning.
 
     Equal results are common. The more similar passage then comes first.
     """
 
     def score(row):
-        return sum(1 / (RRF_K + row[m]) for m in methods if row[m])
+        weight = {"keyword_rank": keyword_weight}
+        return sum(weight.get(m, 1) / (RRF_K + row[m]) for m in methods if row[m])
 
     found = [r for r in rows if score(r)]
     return sorted(

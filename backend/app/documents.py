@@ -43,6 +43,7 @@ from app.extraction import (
 from app.messaging import Event
 from app.model_gateway import FieldFinder
 from app.names import reference_key
+from app.observability import step
 from app.outbox import add_audit, add_event, now
 from app.parsing import PARSER_VERSION, Page, Parsed, ParseError, file_type, parse
 from app.security import Principal, require_role
@@ -468,11 +469,16 @@ async def process_document(db: Databases, event: Event, model: FieldFinder) -> N
                 return parse(bytes(file["content"]), db.settings)
 
         try:
-            parsed = await asyncio.to_thread(read)
+            with step("parse document") as traced:
+                parsed = await asyncio.to_thread(read)
+                traced.set_attribute("app.pages", len(parsed.pages))
+                traced.set_attribute("app.method", parsed.method)
         except ParseError as exc:
             await finish({"status": "FAILED", "failure": exc.code})
             return
-        extraction = await extract(tenant.client_id, record["kind"], parsed, model)
+        with step("extract fields") as traced:
+            extraction = await extract(tenant.client_id, record["kind"], parsed, model)
+            traced.set_attribute("app.model_used", extraction.model_used)
         # The search index is built from these pages.
         stored = {
             "sha256": record["sha256"],

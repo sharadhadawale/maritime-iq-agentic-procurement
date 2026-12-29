@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import json
 import logging
 import shutil
@@ -7,13 +8,25 @@ import subprocess
 import pytest
 from conftest import make_settings
 from fastapi.testclient import TestClient
+from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic import ValidationError
+from pymongo.errors import OperationFailure
 
 from app.config import REPO_ROOT, Settings
+from app.errors import AppError
 from app.main import create_app
-from app.observability import ContinueTrace, JsonFormatter, build_tracer_provider, span
+from app.model_gateway import ModelError
+from app.observability import (
+    ContinueTrace,
+    JsonFormatter,
+    build_tracer_provider,
+    error_category,
+    span,
+    step,
+    use_tracer,
+)
 
 
 async def ok():
@@ -114,6 +127,35 @@ def test_a_missing_trace_collector_changes_nothing():
     app = create_app(make_settings(otel_endpoint="http://127.0.0.1:9"), checks={})
     with TestClient(app) as client:
         assert client.get("/health/live").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("error", "category"),
+    [
+        (TimeoutError(), "timeout"),
+        (ModelError("status 529"), "model"),
+        (OperationFailure("private text"), "dependency"),
+        (AppError(404, "not_found", "Not found."), "refused"),
+        (KeyError("x"), "internal"),
+    ],
+)
+def test_errors_have_a_category_that_reveals_nothing(error, category):
+    assert error_category(error) == category
+
+
+def test_database_spans_exist_only_inside_a_trace():
+    exporter, provider = InMemorySpanExporter(), TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+
+    def work():
+        use_tracer(provider)
+        with step("alone"):
+            pass
+        with span("request"), step("inside"):
+            pass
+
+    contextvars.copy_context().run(work)  # The other tests keep their own tracer.
+    assert [s.name for s in exporter.get_finished_spans()] == ["inside", "request"]
 
 
 def test_logs_are_json():

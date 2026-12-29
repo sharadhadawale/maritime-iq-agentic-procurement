@@ -57,6 +57,7 @@ DIRECTORY = Directory(
     suppliers={
         "SUP-001": "Harbour Crest Marine (fictional)",
         "SUP-002": "Blue Anchor Supplies (fictional)",
+        "SUP-008": "Westquay Valves and Fittings",
     },
     vessels={"VSL-N1": "MV Northern Ember", "VSL-N3": "MV Ocean Star"},
     items=["Marine water pump", "Mooring rope"],
@@ -93,6 +94,7 @@ DIRECTORY = Directory(
         ("Which suppliers are approved?", "LOOKUP", "ELIGIBLE_LIST"),
         ("Who is assigned to Ocean Star?", "LOOKUP", "VESSEL_ASSIGNMENTS"),
         ("What did we buy from Harbour Crest?", "LOOKUP", "PURCHASE_HISTORY"),
+        ("What have we ordered from SUP-002 in the past?", "LOOKUP", "PURCHASE_HISTORY"),
         # 3. Calculations
         ("Compare the quotes for RFQ-00007", "CALCULATION", "QUOTE_COMPARISON"),
         ("Rank the suppliers for RFQ-00007", "CALCULATION", "SUPPLIER_SCORES"),
@@ -109,6 +111,31 @@ DIRECTORY = Directory(
 def test_the_first_fitting_rule_decides(question, kind, intent):
     route = decide(question, DIRECTORY)
     assert (route.kind, route.intent) == (kind, intent)
+
+
+@pytest.mark.parametrize(
+    ("question", "suppliers", "unknown"),
+    [
+        ("What did we buy from Westquay?", ["SUP-008"], []),
+        ("What did we buy from Eastquay?", [], ["Eastquay"]),
+        ("Show the purchases of MV Cobalt Heron", [], ["MV Cobalt Heron"]),
+        ("How reliable are the deliveries of Eastquay?", [], ["Eastquay"]),
+        ("What did we buy from Harbour View Catering?", [], ["Harbour View Catering"]),
+        ("What did we buy in total from January?", [], []),
+        ("Show past orders for Mooring rope", [], []),
+    ],
+)
+def test_a_name_is_recognised_or_reported_but_never_ignored(question, suppliers, unknown):
+    found = decide(question, DIRECTORY)
+    assert found.intent == "PURCHASE_HISTORY"
+    assert (found.entities.supplier_ids, found.entities.unknown_names) == (suppliers, unknown)
+
+
+def test_permission_and_ineligible_lists_are_understood():
+    found = decide("Are we allowed to purchase from Blue Anchor?", DIRECTORY)
+    assert found.intent == "SUPPLIER_STATUS"
+    assert decide("Which suppliers are blacklisted?", DIRECTORY).inverse
+    assert not decide("Which suppliers are eligible?", DIRECTORY).inverse
 
 
 def test_names_become_numbers_and_an_assumed_rfq_is_marked():
@@ -196,8 +223,10 @@ def test_fusion_prefers_a_passage_that_both_searches_found():
         candidate("semantic", 1, None, 0.8),
         candidate("keyword", None, 1),
     ]
-    # The last two have the same score, so the more similar one comes first.
-    assert [r["document_id"] for r in fuse(rows)] == ["both", "semantic", "keyword"]
+    # Words count more. With equal weights the last two tie, and the more similar one is first.
+    assert [r["document_id"] for r in fuse(rows)] == ["both", "keyword", "semantic"]
+    equal = fuse(rows, keyword_weight=1)
+    assert [r["document_id"] for r in equal] == ["both", "semantic", "keyword"]
     assert [r["document_id"] for r in fuse(rows, ["semantic_rank"])] == ["semantic", "both"]
 
 

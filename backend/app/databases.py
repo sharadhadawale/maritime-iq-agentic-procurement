@@ -7,12 +7,14 @@ from typing import Any
 
 import mssql_python
 import psycopg
+from opentelemetry.trace import SpanKind
 from psycopg.rows import dict_row
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.asynchronous.database import AsyncDatabase
 
 from app.config import Settings, _Base
+from app.observability import MongoSpans, step
 from app.tenancy import TenantContext
 
 JCDS_DATABASE = "jcds"
@@ -95,6 +97,7 @@ class Databases:
                 directConnection=True,
                 serverSelectionTimeoutMS=int(self.settings.health_timeout_seconds * 1000),
                 tz_aware=True,
+                event_listeners=[MongoSpans()],
             )
         return self._mongo[name][name]
 
@@ -126,7 +129,8 @@ class Databases:
             finally:
                 connection.close()
 
-        return await asyncio.to_thread(run)
+        with step("sqlserver transaction", SpanKind.CLIENT, **{"db.system.name": "mssql"}):
+            return await asyncio.to_thread(run)
 
     async def sql(
         self, tenant: TenantContext, query: str, params: tuple = ()
@@ -153,7 +157,8 @@ class Databases:
             ) as connection:
                 return work(connection)
 
-        return await asyncio.to_thread(run)
+        with step("postgresql transaction", SpanKind.CLIENT, **{"db.system.name": "postgresql"}):
+            return await asyncio.to_thread(run)
 
     async def close(self) -> None:
         for client in self._mongo.values():

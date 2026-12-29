@@ -6,13 +6,23 @@ bounded AI agent explains what it holds. All companies, people and data are fict
 
 ![Master architecture](docs/diagrams/00-master-architecture.svg)
 
-**Current phase: P4, evaluation.** The assistant is measured with 206 labelled questions
-and attacks, half of them held out: it showed nothing private in 44 of 44 attacks and found
-the right passage for every question, but its offline mock put the right fact into only 10
-of 20 held-out answers. The [evaluation](docs/EVALUATION.md) shows what works and what does
-not. Each question can be followed through all services as one trace.
+**Status: P0 to P4 are built and tested on one computer.** It is not in production, and no real
+language model has been measured yet. The [status page](docs/STATUS.md) says what is verified,
+simulated, wrong or unknown.
 
-**The assistant (P3).** Ask "Which approved supplier can supply
+**What was measured**, with synthetic data and an offline model
+([benchmark](docs/BENCHMARK.md), [method](docs/EVALUATION.md)):
+
+| | Result |
+|---|---|
+| Private data shown, in 113 questions and attacks | None |
+| Model calls in five whole orders | 0 |
+| Model calls for 61 questions: with routing, and with an agent for all | 37 and 119 |
+| Labelled passage among the first five | 22 of 22 |
+| Fields read from 15 unseen documents | 65 of 77, none filled in wrongly |
+| Right answers in the first run, held-out questions | 26 of 35 |
+
+**The assistant.** Ask "Which approved supplier can supply
 a suitable marine water pump for Ocean Star before departure?" and get the calculated
 options, with the document and page behind each statement. It combines hybrid search over
 accepted documents, eight read-only tools on an MCP server, and one agent with a fixed
@@ -36,7 +46,6 @@ docker compose up -d --build --wait
 .\scripts\demo.ps1             # registration to acknowledged order
 .\scripts\demo-documents.ps1   # documents, duplicates and scores
 .\scripts\demo-assistant.ps1   # the assistant, with sources, refusals and MCP
-.\scripts\evaluate.ps1         # measures the assistant, about two minutes
 ```
 
 Then open <http://localhost:4200>. API documentation is at
@@ -135,7 +144,8 @@ a local stand-in.
 ```powershell
 .\scripts\test.ps1       # all tests and checks, side by side
 .\scripts\validate.ps1   # health, outage, recovery and persistence checks
-.\scripts\evaluate.ps1   # measures the assistant again and saves the report
+.\scripts\benchmark.ps1  # documents, search, agent, cost and load; writes docs\BENCHMARK.md
+.\scripts\evaluate.ps1   # attacks, false statements and new wording
 .\scripts\audit.ps1      # looks for known security problems in the libraries
 .\scripts\package.ps1    # creates dist\maritime-erp-P4.zip from committed files
 ```
@@ -168,8 +178,22 @@ scripts/           PowerShell commands
 
 ## Documents
 
-- [P4 acceptance results and limitations](docs/STATUS.md)
-- [Evaluation of the assistant](docs/EVALUATION.md)
+Start here:
+
+- [Status: what is verified, simulated, wrong or unknown](docs/STATUS.md)
+- [Demonstration script](docs/DEMO.md)
+- [Portfolio summary](docs/PORTFOLIO.md) and [interview questions](docs/INTERVIEW.md)
+
+Measurements:
+
+- [Benchmark](docs/BENCHMARK.md) and [evaluation method](docs/EVALUATION.md)
+- [Cost analysis](docs/COST.md)
+- [Security assessment](docs/SECURITY.md)
+
+Design and operation:
+
+- [Decision records](docs/DECISIONS.md)
+- [Deployment](docs/DEPLOYMENT.md)
 - [Sample questions and answers](docs/SAMPLE-ANSWERS.md)
 - [MCP server guide](docs/MCP.md)
 - [Retrieval evaluation](docs/RETRIEVAL-EVALUATION.md)
@@ -177,6 +201,9 @@ scripts/           PowerShell commands
 - [Architecture: design, state machines and decisions](docs/ARCHITECTURE.md)
 - [Sequence diagrams](docs/SEQUENCES.md)
 - [API guide and Swagger walkthrough](docs/API.md)
+
+Earlier phases:
+
 - [P3 acceptance results](docs/P3-RESULTS.md)
 - [P2 acceptance results](docs/P2-RESULTS.md)
 - [P1 acceptance results](docs/P1-RESULTS.md)

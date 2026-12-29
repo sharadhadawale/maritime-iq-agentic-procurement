@@ -11,7 +11,8 @@
 <path d='M520 149.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <path d='M420.0 188 V232' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <path d='M420.0 310 V354' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
-<path d='M520 393.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)' stroke-dasharray="5 4"/>
+<path d='M520 393.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M800 393.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)' stroke-dasharray="5 4"/>
 <path d='M700.0 188 V232' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <path d='M800 271.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <rect x='40' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
@@ -38,8 +39,12 @@
 <text x='420.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>tool, embed, search</text>
 <rect x='40' y='354' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='140.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Worker</text>
-<text x='140.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Own trace per event, joined</text>
-<text x='140.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>by the correlation ID</text>
+<text x='140.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Own trace per event:</text>
+<text x='140.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>parse, extract, store, index</text>
+<rect x='600' y='354' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Databases</text>
+<text x='700.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Spans for MongoDB, SQL</text>
+<text x='700.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Server and PostgreSQL</text>
 <rect x='880' y='354' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
 <text x='980.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Jaeger</text>
 <text x='980.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>localhost:16686</text>

@@ -1,5 +1,6 @@
-# Runs every check, side by side. The six backend parts use separate test databases,
-# so they need the Docker services but never touch the demo data.
+# Runs every check. The backend parts use separate test databases, so they need the Docker
+# services but never touch the demo data. They run side by side, except the benchmark, which
+# comes last: together they need more memory than a computer with 16 GB has left.
 $root = Split-Path $PSScriptRoot -Parent
 # The OCR tests need Tesseract's English data. The backend image already has it.
 $language = Join-Path $root '.tessdata\eng.traineddata'
@@ -22,17 +23,18 @@ $checks = Start-Job -ArgumentList $root -ScriptBlock {
 # One job for each test file with long workflows, and one for all other files.
 $long = @('workflows', 'workflows_documents', 'workflows_knowledge', 'workflows_assistant', 'quality')
 $files = $long | ForEach-Object { "tests/test_$_.py" }
-$parts = @{ 'testa_' = $files | ForEach-Object { "--ignore=$_" } }
+$parts = @{ 'testa_' = @($files | ForEach-Object { "--ignore=$_" }) + '--ignore=tests/test_benchmark.py' }
 $letter = [int][char]'b'
 foreach ($file in $files) { $parts["test$([char]$letter)_"] = @($file); $letter++ }
+$run = {
+    param($root, $prefix, $arguments)
+    Set-Location (Join-Path $root 'backend')
+    $env:ERP_TEST_PREFIX = $prefix
+    & (Join-Path $root '.venv\Scripts\python.exe') -m pytest --show-capture=no @arguments
+    if ($LASTEXITCODE) { throw "Tests failed: $arguments" }
+}
 $tests = foreach ($part in $parts.GetEnumerator()) {
-    Start-Job -Name $part.Key -ArgumentList $root, $part.Key, $part.Value -ScriptBlock {
-        param($root, $prefix, $arguments)
-        Set-Location (Join-Path $root 'backend')
-        $env:ERP_TEST_PREFIX = $prefix
-        & (Join-Path $root '.venv\Scripts\python.exe') -m pytest --show-capture=no @arguments
-        if ($LASTEXITCODE) { throw "Tests failed: $arguments" }
-    }
+    Start-Job -Name $part.Key -ArgumentList $root, $part.Key, $part.Value -ScriptBlock $run
 }
 $frontend = Start-Job -ArgumentList $root -ScriptBlock {
     param($root)
@@ -44,6 +46,9 @@ $frontend = Start-Job -ArgumentList $root -ScriptBlock {
 }
 $jobs = @($checks) + $tests + $frontend
 Wait-Job $jobs | Out-Null
+$last = Start-Job -ArgumentList $root, "test$([char]$letter)_", @('tests/test_benchmark.py') -ScriptBlock $run
+Wait-Job $last | Out-Null
+$jobs += $last
 foreach ($job in $jobs) { Receive-Job $job -ErrorAction Continue }
 $failedJobs = @($jobs | Where-Object { $_.State -ne 'Completed' })
 Remove-Job $jobs

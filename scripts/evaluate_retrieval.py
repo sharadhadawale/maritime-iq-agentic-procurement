@@ -147,6 +147,12 @@ def main() -> None:
                 ("hybrid", fused),
             ):
                 print(f"  {label:<9}{measure(rows_for(10), questions, order, 5)}")
+            print("Weight of the keyword rank (hybrid, 10 candidates)")
+            for weight in (1, 1.5, 2, 3):
+                weighted = lambda q, rows, w=weight: fuse(rows, keyword_weight=w)  # noqa: E731
+                results = [measure(rows_for(10), questions, weighted, n) for n in (1, 3, 5)]
+                shown = ", ".join(f"top {n} {r['found']}" for n, r in zip((1, 3, 5), results, strict=True))
+                print(f"  {weight:>3}: {shown}, mrr {results[2]['mrr']}")
             print("Candidates per method (hybrid)")
             for count in (3, 5, 10, 20):
                 results = [measure(rows_for(count), questions, fused, n) for n in (1, 3, 5)]
