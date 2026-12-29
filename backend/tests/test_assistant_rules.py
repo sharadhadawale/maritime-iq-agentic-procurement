@@ -26,6 +26,7 @@ from app.agent import (
     check_draft,
     run_agent,
     validate_citations,
+    write_by_rules,
 )
 from app.chunking import make_chunks
 from app.config import Settings
@@ -305,11 +306,47 @@ def claim(text, id="E1", quote="every 8,000 hours"):
         (claim("SUP-008 changes the seal every 8,000 hours."), "numbers"),
         (claim("SUP-8000 changes the seal."), "does not mention"),
         (claim("Pay to IBAN of the seal maker."), "bank"),
+        # The opposite of the source, or an opinion with a borrowed quote
+        (claim("The seal is not replaced every 8,000 hours."), "opposite"),
+        (claim("This equipment is very quiet."), "no word"),
+        (claim("Iron Gull is not blacklisted.", "F2", ""), None),  # Known gap: see EVALUATION.md.
     ],
 )
 def test_a_claim_needs_a_real_source(made, problem):
     found = check_claim(made, state())
     assert found is None if problem is None else problem in found
+
+
+def test_a_quote_cannot_leave_out_the_word_not():
+    passage = evidence("The pump is not suitable for fuel, oil or drinking water.")
+    found = check_claim(claim("The pump takes fuel.", quote="for fuel"), state(evidence=[passage]))
+    assert "opposite" in found
+    fair = claim("The pump must not carry fuel.", quote="not suitable for fuel")
+    assert check_claim(fair, state(evidence=[passage])) is None
+
+
+@pytest.mark.parametrize(
+    ("question", "words"),
+    [
+        ("How often is the seal of the CWP-120 replaced?", "8,000 hours"),
+        ("What noise level does the CWP-120 have?", None),  # A related passage is no answer.
+        ("How heavy is the CWP-120?", None),
+    ],
+)
+def test_rules_answer_only_what_a_passage_is_about(question, words):
+    text = "Maintenance\nReplace the seal every 8,000 hours of operation.\nThe casing is bronze."
+    made = write_by_rules(
+        {
+            "question": question,
+            "route": decide(question, DIRECTORY),
+            "facts": [],
+            "evidence": [evidence(text, product="Pump CWP-120")],
+            "results": {},
+            "recommendation": None,
+        }
+    )
+    assert made.answered is bool(words)
+    assert words is None or words in made.claims[0].text
 
 
 def test_another_recommendation_discards_the_whole_answer():

@@ -43,6 +43,7 @@ from app.demo_data import CLIENT_ROLES  # noqa: E402
 from app.eligibility import today  # noqa: E402
 from app.model_gateway import Budget, BudgetExceeded, ModelError, ModelGateway, Task  # noqa: E402
 from app.names import normalise_name  # noqa: E402
+from app.observability import outgoing_headers, span  # noqa: E402
 from app.parsing import remove_bank_details  # noqa: E402
 from app.retrieval import NEUTRALISED, Evidence, EvidenceResult, RetrievalInfo  # noqa: E402
 from app.routing import Directory, Route, decide  # noqa: E402
@@ -60,7 +61,8 @@ from app.tools import (  # noqa: E402
 )
 
 logger = logging.getLogger(__name__)
-PROMPT_VERSION = "2"  # Raise it when a prompt, a rule or a check of answers changes.
+PROMPT_VERSION = "3"  # Raise it when a prompt, a rule or a check of answers changes.
+MINIMUM_COVER = 0.6  # Measured: see docs/EVALUATION.md.
 MAX_STEPS = 12  # The longest path has nine. LangGraph stops anything longer.
 CERTIFICATE_KINDS = ["QUALITY_CERTIFICATE", "COMPLIANCE", "TRADE_REGISTRATION", "QUESTIONNAIRE"]
 
@@ -142,7 +144,7 @@ def mcp_caller(settings: Settings, token: str) -> ToolCaller:
     """Calls a tool as the user: the token carries the user's own rights and one client."""
 
     async def call(name: str, arguments: dict[str, Any]) -> BaseModel:
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = {"Authorization": f"Bearer {token}"} | outgoing_headers()
         try:
             async with (
                 httpx2.AsyncClient(headers=headers, timeout=30) as http,
@@ -206,7 +208,8 @@ def _timed(name: str, step):
     async def run(state: State, runtime: Runtime[Run]) -> dict[str, Any]:
         started = time.perf_counter()
         try:
-            return await step(state, runtime.context)
+            with span(f"agent.{name}"):
+                return await step(state, runtime.context)
         finally:
             milliseconds = round((time.perf_counter() - started) * 1000)
             runtime.context.steps.append({"step": name, "milliseconds": milliseconds})
@@ -334,7 +337,8 @@ async def retrieve_evidence(state: State, run: Run) -> dict[str, Any]:
         started, outcome = time.perf_counter(), "OK"
         try:
             run.budget.use_tool()
-            results[name] = await run.call_tool(name, arguments)
+            with span(f"tool {name}", **{"gen_ai.tool.name": name}):
+                results[name] = await run.call_tool(name, arguments)
         except BudgetExceeded as exc:
             missing.append(f"{name.replace('_', ' ')}: {exc}")
             break
@@ -503,9 +507,56 @@ def _content(state: State) -> str:
 
 
 def _stems(text: str) -> set[str]:
-    return {w[:5] for w in re.findall(r"[a-z0-9]+", text.casefold()) if len(w) > 2} - {
-        "the", "and", "for", "what", "which", "does", "how", "are", "this", "that", "with", "must",
+    words = (w for w in re.findall(r"[a-z0-9]+", text.casefold()) if len(w) > 2)
+    return {(w[:-1] if len(w) > 3 and w.endswith("s") else w)[:5] for w in words} - {
+        "the", "and", "for", "what", "which", "does", "how", "are", "thi", "this", "that", "with",
+        "must", "can", "may", "when", "where", "who", "should", "shoul", "have", "has", "need",
+        "from", "much", "many", "about", "its", "there", "our", "will", "one", "any",
+        "often", "fast", "quick", "happe", "long", "was", "were", "been", "you", "your", "not",
+        "doe",
     }  # fmt: skip
+
+
+def _shared(wanted: set[str], words: set[str]) -> set[str]:
+    """Also "run" and "running": one word may be the start of the other."""
+    return {w for w in wanted if any(w.startswith(x) or x.startswith(w) for x in words)}
+
+
+def _statements(e: Evidence) -> list[str]:
+    """Lines that say something. A heading alone answers nothing."""
+    return [
+        x for x in e.text.splitlines() if NEUTRALISED not in x and (": " in x or x[-1:] in ".!?")
+    ]
+
+
+def _worded(e: Evidence, line: str) -> Claim:
+    text = line if not e.product or e.product in line else f"{e.product}: {line}"
+    return Claim(text=text, citations=[Citation(id=e.evidence_id, quote=line)])
+
+
+def _quoted_answer(state: State) -> list[Claim]:
+    """The lines that share the rarest words with the question, or none.
+
+    A passage about something else must not become an answer. At least 60% of the words
+    asked about must therefore be in the passage, for example "noise level".
+    """
+    found, evidence = [], state["evidence"]
+    lines = [_stems(line) for e in evidence for line in _statements(e)]
+    question = re.sub(r"\b[A-Z]+-\d+\b", " ", state["question"])  # Product codes, like names,
+    for position, e in enumerate(evidence):
+        # are shown with every passage, so they prove nothing.
+        wanted = _stems(question) - _stems(f"{e.legal_name} {e.product or ''}")
+        if len(_shared(wanted, _stems(f"{e.section} {e.text}"))) < max(
+            len(wanted) * MINIMUM_COVER, 0.1
+        ):
+            continue
+        for line in _statements(e):
+            shared = _shared(wanted, _stems(line))
+            weight = sum(1 / sum(bool(_shared({s}, x)) for x in lines) for s in shared)
+            found.append((weight * 0.9**position, -position, e, line))
+    found.sort(key=lambda x: x[:2], reverse=True)
+    best = [(e, line) for weight, _, e, line in found if weight and weight >= found[0][0] / 2]
+    return [_worded(e, line) for e, line in best[:3]]
 
 
 def write_by_rules(state: State) -> Draft:
@@ -513,6 +564,11 @@ def write_by_rules(state: State) -> Draft:
     claims = [
         Claim(text=x.text, citations=[Citation(id=x.fact_id, quote="")]) for x in state["facts"][:6]
     ]
+    if state["route"].intent == "DOCUMENT_QUESTION":
+        claims = _quoted_answer(state)
+        return Draft(
+            answered=bool(claims), claims=claims, uncertainties=[], recommended_supplier_id=""
+        )
     wanted = _stems(state["question"])
     if state["route"].intent in ("RECOMMENDATION", "COMPLIANCE"):
         wanted |= _stems("certificate type approval")
@@ -521,13 +577,11 @@ def write_by_rules(state: State) -> Draft:
             wanted |= _stems(" ".join(_requirement_names(result)))
     # A few passages are enough: the user can open all of them.
     for e in state["evidence"][:3]:
-        lines = [x for x in e.text.splitlines() if x != NEUTRALISED and NEUTRALISED not in x]
         # The supplier and the product are shown anyway, so a line with only them proves nothing.
         useful = wanted - _stems(f"{e.legal_name} {e.product or ''}")
-        best = max(lines, key=lambda x: len(useful & _stems(x)), default="")
-        if best and (useful & _stems(best) or not claims):
-            text = best if not e.product or e.product in best else f"{e.product}: {best}"
-            claims.append(Claim(text=text, citations=[Citation(id=e.evidence_id, quote=best)]))
+        best = max(_statements(e), key=lambda x: len(useful & _stems(x)), default="")
+        if useful & _stems(best):
+            claims.append(_worded(e, best))
     recommendation = state["recommendation"]
     chosen = recommendation.recommended_supplier_id if recommendation else None
     return Draft(
@@ -612,16 +666,42 @@ _DOUBT = re.compile(
 )
 
 
+_NOT = re.compile(r"\b(not|no|never|cannot|without|neither|nor)\b|n't\b", re.I)
+_REFUSING = re.compile(
+    r"\b(un\w+|in(?:eligible|valid|complete)|only|exclud\w+|fail\w*|blacklist\w*|block\w*"
+    r"|expired?|late|less|below|miss\w*|reject\w*|end(?:s|ed)?|none|pending)\b",
+    re.I,
+)
+
+
+def _opposite(said: str, source: str) -> bool:
+    """One of the two texts has a "not", and nothing in the other explains it.
+
+    This catches a dropped or an added "not". It does not understand the sentence.
+    """
+    one, other = _NOT.search(said), _NOT.search(source)
+    if bool(one) == bool(other):
+        return False
+    return not _REFUSING.search(source if one else said)
+
+
+def _quoted_line(quote: str, text: str) -> str:
+    """The whole sentence around a quote, so that its "not" cannot be left out."""
+    found = [x for x in text.splitlines() if _plain(quote) in _plain(x)]
+    return min(found, key=len) if found else quote
+
+
 def check_claim(claim: Claim, state: State) -> str | None:
     """Why a claim is not supported, or None. Plain comparison, so it cannot be persuaded."""
     facts = {x.fact_id: x for x in state["facts"]}
     passages = {e.evidence_id: e for e in state["evidence"]}
     if not claim.text.strip() or not claim.citations:
         return "it cites nothing"
-    support = []
+    support, direct = [], []
     for c in claim.citations:
         if c.id in facts:
             support.append(facts[c.id].text)
+            direct.append(facts[c.id].text)
         elif c.id in passages:
             e = passages[c.id]
             if len(c.quote.strip()) < 2 or _plain(c.quote) not in _plain(e.text):
@@ -630,11 +710,16 @@ def check_claim(claim: Claim, state: State) -> str | None:
                 return "it quotes removed text"
             about = f"{e.legal_name} {e.supplier_id} {e.product or ''} page {e.page}"
             support.append(f"{e.text} {e.section} {about}")
+            direct.append(_quoted_line(c.quote, e.text))
         else:
             return f"{c.id} does not exist"
     cited = " ".join(support)
     if extra := _numbers(claim.text) - _numbers(cited):
         return f"these numbers are not in the cited source: {', '.join(sorted(extra))}"
+    if _opposite(claim.text, " ".join(direct)):
+        return "it says the opposite of its source"
+    if not _stems(claim.text) & _stems(" ".join(direct)):
+        return "it shares no word with its source"
     if remove_bank_details([claim.text])[1]:
         return "it mentions bank details"
     for supplier_id in re.findall(r"\bSUP-\d+", claim.text):

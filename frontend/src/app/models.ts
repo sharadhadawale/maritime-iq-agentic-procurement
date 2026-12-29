@@ -496,4 +496,18 @@ export interface UsageReport {
     output_tokens: number;
     estimated_cost_usd: string;
   }[];
+  routes: {
+    route: string;
+    questions: number;
+    answered: number;
+    abstained: number;
+    denied: number;
+    rules_instead_of_model: number;
+    stored_answers: number;
+    confirmed: number;
+    rejected: number;
+    median_ms: number;
+    p95_ms: number;
+    estimated_cost_usd: string;
+  }[];
 }

@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 import aio_pika
 from aio_pika.abc import AbstractIncomingMessage
+from opentelemetry.trace import SpanKind
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
@@ -21,7 +22,13 @@ from app.databases import Databases
 from app.demo_data import CLIENTS
 from app.messaging import Event, Topology, connect, declare, publish
 from app.model_gateway import FieldFinder, build_gateway
-from app.observability import configure_logging, correlation_id
+from app.observability import (
+    build_tracer_provider,
+    configure_logging,
+    correlation_id,
+    span,
+    use_tracer,
+)
 from app.outbox import mark, pending_events
 from app.tenancy import TenantContext
 
@@ -166,7 +173,17 @@ class SyncWorker:
             return
         token = correlation_id.set(event.correlation_id)
         try:
-            await self._handler(event)
+            with span(
+                f"process {event.event_type}",
+                SpanKind.CONSUMER,
+                # The event waits in an outbox, so it is a trace of its own. This id joins them.
+                **{
+                    "app.correlation_id": event.correlation_id,
+                    "app.client_id": event.client_id,
+                    "app.attempt": attempt,
+                },
+            ):
+                await self._handler(event)
             await self._track(event, "PROCESSED", attempt, None)
         except Exception as exc:
             permanent = isinstance(exc, PermanentError)
@@ -207,6 +224,8 @@ async def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
     databases = Databases(settings)
+    provider = build_tracer_provider(settings, "worker")
+    use_tracer(provider)
     stop = asyncio.Event()
     try:
         asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop.set)
@@ -216,6 +235,7 @@ async def main() -> None:
         await SyncWorker(settings, business_handler(databases), databases=databases).run(stop)
     finally:
         await databases.close()
+        provider.shutdown()
 
 
 if __name__ == "__main__":

@@ -2,11 +2,12 @@
 #
 # JCDS and the two client registries are separate MongoDB databases with
 # separate accounts; the ERP API is the only service that reads them.
+# Images are fixed by digest, so a rebuild next year uses the same files.
 name: maritime-erp
 
 x-backend: &backend
   build: ./backend
-  image: maritime-erp-backend:3.3.3
+  image: maritime-erp-backend:3.3.4
   init: true
   mem_limit: 512m
   networks: [erp]
@@ -30,6 +31,7 @@ x-runtime-environment: &runtime-environment
   <<: *app-environment
   ERP_JWT_SECRET: ${ERP_JWT_SECRET:?Run scripts/setup.ps1 first}
   RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Run scripts/setup.ps1 first}
+  ERP_OTEL_ENDPOINT: http://jaeger:4318
 
 # Only the API (assistant) and the worker (documents) may call a language model, and only
 # when the provider is "claude". The default is offline and free.
@@ -40,7 +42,7 @@ x-model-environment: &model-environment
 
 services:
   mongodb:
-    image: mongo:8.0
+    image: mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
     # A replica set is needed for transactions. With accounts switched on it also
     # needs a key file, which is written here from the environment.
     # MongoDB logs the whole document of a slow write, which could include bank
@@ -72,7 +74,7 @@ services:
       retries: 12
 
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-latest@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
@@ -90,7 +92,7 @@ services:
       start_period: 30s
 
   rabbitmq:
-    image: rabbitmq:4-management
+    image: rabbitmq:4-management@sha256:bd8ae0ca680050c08d3497cbb1a95b486257d3c1266baf0f67cbbf42c3742f14
     hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: erp
@@ -173,7 +175,7 @@ services:
   # The web app at http://localhost:4200. It passes /api and /health to the API.
   web:
     build: ./frontend
-    image: maritime-erp-web:3.3.3
+    image: maritime-erp-web:3.3.4
     ports: ["127.0.0.1:4200:8080"]
     networks: [erp]
     mem_limit: 128m
@@ -188,7 +190,7 @@ services:
 
   # The search index: one database and one account per client.
   postgres:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
     environment:
       POSTGRES_USER: erp
       POSTGRES_DB: knowledge
@@ -202,6 +204,21 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # Traces of the API, MCP server and worker: http://localhost:16686. Only the latest
+  # 2,000 are kept, in memory. Nothing depends on it, and a trace holds no business data.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    command: ["--set=extensions.jaeger_storage.backends.some_storage.memory.max_traces=2000"]
+    ports: ["127.0.0.1:16686:16686"]
+    networks: [erp]
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:13133/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
 networks:
   erp:

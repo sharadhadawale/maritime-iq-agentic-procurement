@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "maritime-erp-backend"
-version = "3.3.3"
+version = "3.3.4"
 description = "Maritime Agentic ERP - backend services"
 requires-python = ">=3.13"
 dependencies = [
@@ -15,6 +15,7 @@ dependencies = [
   "pymongo==4.20.3",
   "pyjwt==2.15.1",
   "opentelemetry-sdk==1.46.2",
+  "opentelemetry-exporter-otlp-proto-http==1.46.2",
   "aio-pika==10.2.8",
   "mssql-python==1.20.0",
   "rapidfuzz==4.0.1",

@@ -194,6 +194,12 @@ get 429. Complete answers are in
 [`data/assistant-answers.json`](../data/assistant-answers.json), and a readable version is in
 [Sample answers](SAMPLE-ANSWERS.md).
 
+`GET /assistant/usage` gives a developer the use of the last 30 days: tokens and estimated cost
+by purpose, and in `routes` the results, median and 95% times and human decisions by route.
+
+Every response has an `X-Correlation-ID`. It is also in the logs and, as
+`app.correlation_id`, in the traces at <http://localhost:16686>.
+
 Confirming an answer (`{"decision": "CONFIRM", "note": ""}`) only records an opinion. It
 creates and approves nothing.
 

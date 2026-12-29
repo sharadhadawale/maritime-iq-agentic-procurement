@@ -114,12 +114,30 @@ class RecentRun(BaseModel):
     milliseconds: int
 
 
+class RouteQuality(BaseModel):
+    """How the questions of one route went in the last 30 days."""
+
+    route: str
+    questions: int
+    answered: int
+    abstained: int
+    denied: int
+    rules_instead_of_model: int
+    stored_answers: int
+    confirmed: int
+    rejected: int
+    median_ms: int
+    p95_ms: int
+    estimated_cost_usd: Decimal
+
+
 class UsageReport(BaseModel):
     model: str
     mocked: bool
     daily_limit_usd: Decimal
     spent_today_usd: Decimal
     last_30_days: list[UsageByPurpose]
+    routes: list[RouteQuality]
     recent_runs: list[RecentRun]
 
 
@@ -311,6 +329,9 @@ async def answer_question(
             "model_calls": budget.model_calls_used,
             "tool_calls": budget.tool_calls_used,
             "milliseconds": milliseconds,
+            "stored_answer": bool(run and run.cache_hit),
+            "fell_back": bool(run) and (answer.status, answer.written_by) == ("ANSWERED", "rules"),
+            "cost_micro_usd": round(cost * 1_000_000),
         }
     )
     if "ai_developer" in user.roles:
@@ -358,6 +379,48 @@ async def review_run(
     return ReviewState(**done["review"] | {"status": status, "by": user.user_id})
 
 
+async def _routes(registry) -> list[RouteQuality]:
+    def count(field: str, value: Any) -> dict[str, Any]:
+        return {"$sum": {"$cond": [{"$eq": [field, value]}, 1, 0]}}
+
+    grouped = await registry.assistant_runs.aggregate(
+        [
+            {"$match": {"at": {"$gte": now() - timedelta(days=30)}}},
+            {
+                "$group": {
+                    "_id": "$route",
+                    "questions": {"$sum": 1},
+                    "answered": count("$status", "ANSWERED"),
+                    "abstained": count("$status", "ABSTAINED"),
+                    "denied": count("$status", "DENIED"),
+                    "rules_instead_of_model": count("$fell_back", True),
+                    "stored_answers": count("$stored_answer", True),
+                    "confirmed": count("$review.status", "CONFIRMED"),
+                    "rejected": count("$review.status", "REJECTED"),
+                    "cost": {"$sum": "$cost_micro_usd"},
+                    "times": {
+                        "$percentile": {
+                            "input": "$milliseconds",
+                            "p": [0.5, 0.95],
+                            "method": "approximate",
+                        }
+                    },
+                }
+            },
+            {"$sort": {"_id": 1}},
+        ]
+    )
+    found = []
+    async for r in grouped:
+        median, p95 = (round(ms) for ms in r.pop("times"))
+        cost = Decimal(r.pop("cost")) / 1_000_000
+        route = r.pop("_id")
+        found.append(
+            RouteQuality(route=route, median_ms=median, p95_ms=p95, estimated_cost_usd=cost, **r)
+        )
+    return found
+
+
 @router.get("/assistant/usage")
 async def usage(_: Developer, tenant: Tenant, db: Db, request: Request) -> UsageReport:
     gateway: ModelGateway = request.app.state.model_gateway
@@ -390,6 +453,7 @@ async def usage(_: Developer, tenant: Tenant, db: Db, request: Request) -> Usage
             )
             async for r in grouped
         ],
+        routes=await _routes(registry),
         recent_runs=[RecentRun(run_id=r["_id"], **r) async for r in recent],
     )
 

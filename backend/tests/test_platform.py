@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from app.config import REPO_ROOT, Settings
 from app.main import create_app
-from app.observability import JsonFormatter
+from app.observability import ContinueTrace, JsonFormatter, build_tracer_provider, span
 
 
 async def ok():
@@ -83,6 +83,37 @@ def test_unhandled_error_is_hidden_and_traced(settings):
     (span,) = exporter.get_finished_spans()
     assert span.name == "GET /boom"
     assert span.attributes["http.response.status_code"] == 500
+    assert span.attributes["error.type"] == "RuntimeError"
+    assert "internal detail" not in span.to_json()
+
+
+def test_a_path_that_does_not_exist_is_not_copied_into_a_trace(settings):
+    app, exporter = create_app(settings, checks={}), InMemorySpanExporter()
+    app.state.tracer_provider.add_span_processor(SimpleSpanProcessor(exporter))
+    TestClient(app).get("/typed-by-a-stranger")
+    assert "stranger" not in exporter.get_finished_spans()[0].to_json()
+
+
+def test_the_next_service_continues_the_trace(settings):
+    provider, exporter = build_tracer_provider(settings, "mcp"), InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+
+    async def tool(scope, receive, send):
+        with span("mcp supplier_lookup"):
+            pass
+
+    trace = "0af7651916cd43dd8448eb211c80319c"
+    headers = [(b"traceparent", f"00-{trace}-b7ad6b7169203331-01".encode())]
+    scope = {"type": "http", "headers": headers}
+    asyncio.run(ContinueTrace(tool, provider)(scope, None, None))
+    (found,) = exporter.get_finished_spans()
+    assert f"{found.context.trace_id:032x}" == trace
+
+
+def test_a_missing_trace_collector_changes_nothing():
+    app = create_app(make_settings(otel_endpoint="http://127.0.0.1:9"), checks={})
+    with TestClient(app) as client:
+        assert client.get("/health/live").status_code == 200
 
 
 def test_logs_are_json():

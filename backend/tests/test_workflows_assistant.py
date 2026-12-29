@@ -9,6 +9,8 @@ import uuid
 
 import pytest
 from assistant_steps import DEVELOPER, OCEAN_STAR, Assistant, Scripted
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from test_workflows import APPROVER, BLUE, NORTH, STAFF, day
 from test_workflows_documents import CREST
 
@@ -323,6 +325,40 @@ def test_flagship_question_from_start_to_end(erp, flagship):
     ]
     for path, records in before.items():
         assert erp.call(STAFF[NORTH], "GET", path, NORTH) == records  # Nothing was changed.
+
+
+def test_one_trace_follows_a_question_and_holds_no_business_data(erp, flagship):
+    exporter = InMemorySpanExporter()
+    erp.api.app.state.tracer_provider.add_span_processor(SimpleSpanProcessor(exporter))
+    answer = erp.ask(FLAGSHIP)
+    spans = exporter.get_finished_spans()
+    root = next(s for s in spans if s.name == "POST /api/v1/assistant/questions")
+    mine = [s for s in spans if s.context.trace_id == root.context.trace_id]
+    names = {s.name for s in mine}
+    assert {"agent.generate", "agent.finish", "tool search_evidence"} <= names
+    if not answer["diagnostics"]["stored_answer_used"]:
+        chat = next(s for s in mine if s.name.startswith("chat "))
+        assert chat.attributes["app.purpose"] == "answer"
+    written = " ".join(s.to_json() for s in mine)
+    for private in ("Ocean Star", "Harbour Crest", "SUP-001", "1850", flagship["cheap"]):
+        assert private not in written
+
+
+def test_developers_see_how_each_route_performs(erp, flagship):
+    def routes():
+        report = erp.call(DEVELOPER, "GET", "/assistant/usage", NORTH)
+        return {r["route"]: r for r in report["routes"]}
+
+    erp.ask("Approve supplier SUP-004")
+    erp.with_model(Scripted(ModelError("status 529", temporary=True)))
+    erp.ask(FLAGSHIP)
+    before = routes()
+    erp.ask(FLAGSHIP)
+    after = routes()
+    assert after["AGENT"]["questions"] == before["AGENT"]["questions"] + 1
+    assert after["AGENT"]["rules_instead_of_model"] == before["AGENT"]["rules_instead_of_model"] + 1
+    assert after["AGENT"]["p95_ms"] >= after["AGENT"]["median_ms"] > 0
+    assert after["DENIED"]["denied"] == after["DENIED"]["questions"] > 0
 
 
 def test_without_a_departure_or_an_rfq_the_assistant_says_so(erp, flagship):

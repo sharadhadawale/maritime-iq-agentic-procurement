@@ -1,4 +1,4 @@
-# Runs every check, side by side. The five backend parts use separate test databases,
+# Runs every check, side by side. The six backend parts use separate test databases,
 # so they need the Docker services but never touch the demo data.
 $root = Split-Path $PSScriptRoot -Parent
 # The OCR tests need Tesseract's English data. The backend image already has it.
@@ -20,7 +20,7 @@ $checks = Start-Job -ArgumentList $root -ScriptBlock {
     if ($failed) { throw 'Code style checks failed.' }
 }
 # One job for each test file with long workflows, and one for all other files.
-$long = @('workflows', 'workflows_documents', 'workflows_knowledge', 'workflows_assistant')
+$long = @('workflows', 'workflows_documents', 'workflows_knowledge', 'workflows_assistant', 'quality')
 $files = $long | ForEach-Object { "tests/test_$_.py" }
 $parts = @{ 'testa_' = $files | ForEach-Object { "--ignore=$_" } }
 $letter = [int][char]'b'

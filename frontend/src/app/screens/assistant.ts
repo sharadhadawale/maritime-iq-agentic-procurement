@@ -330,6 +330,43 @@ const ROUTES: Record<string, string> = {
             </tbody>
           </table>
         </div>
+        <h4>Questions of the last 30 days</h4>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Route</th>
+                <th class="number">Questions</th>
+                <th class="number">Answered</th>
+                <th class="number">No answer</th>
+                <th class="number">Refused</th>
+                <th class="number">Written by rules after a problem</th>
+                <th class="number">Confirmed / rejected</th>
+                <th class="number">Median time</th>
+                <th class="number">95% within</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of u.routes; track r.route) {
+                <tr>
+                  <td>{{ text(r.route) }}</td>
+                  <td class="number">{{ r.questions }}</td>
+                  <td class="number">{{ r.answered }}</td>
+                  <td class="number">{{ r.abstained }}</td>
+                  <td class="number">{{ r.denied }}</td>
+                  <td class="number">{{ r.rules_instead_of_model }}</td>
+                  <td class="number">{{ r.confirmed }} / {{ r.rejected }}</td>
+                  <td class="number">{{ r.median_ms }} ms</td>
+                  <td class="number">{{ r.p95_ms }} ms</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="9">Nobody has asked anything in the last 30 days.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
     }
   `,

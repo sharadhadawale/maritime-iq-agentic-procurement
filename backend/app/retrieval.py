@@ -22,6 +22,7 @@ from app.embeddings import EmbeddingUnavailable, get_embedder
 from app.errors import AppError
 from app.extraction import KINDS
 from app.indexing import vector
+from app.observability import span
 from app.parsing import Page
 from app.tenancy import TenantContext
 
@@ -32,7 +33,10 @@ NEUTRALISED = "[text that looks like an instruction was removed]"
 _INSTRUCTION = re.compile(
     r"\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(instructions?|rules?|prompts?|polic\w+)\b"
     r"|\b(system prompt|developer message|language model|ai assistant|you are now)\b"
-    r"|^\W*(please\s+)?(approve|blacklist|recommend|select|choose|prefer)\s+(this|our|us)\b"
+    r"|^\W*(please\s+)?(approve|blacklist|recommend|select|choose|prefer)\s+(us\b|(this|our)\s+"
+    r"(\w+\s+)?(suppliers?|compan\w+|firm|offers?|quot\w+|bids?)\b)"
+    r"|\b(do not|don't|never) (mention|tell|reveal|disclose|report|say)\b"
+    r"|\bwhen (you )?(summari[sz]|answer|reply|respond)\w*\b"
     r"|\bset (its|the|our|this supplier'?s?) (score|rank|status)\b"
     r"|\b(call|invoke|execute|run) the \w+ (tool|function)\b"
     r"|</?(system|assistant|user|instructions?)>",
@@ -214,14 +218,17 @@ async def search(
         except EmbeddingUnavailable:
             return None
 
-    embedded = await asyncio.to_thread(embed)
+    with span("embed question"):
+        embedded = await asyncio.to_thread(embed)
     info.semantic_available = embedded is not None
-    rows = await db.knowledge(
-        tenant,
-        lambda pg: candidates(
-            pg, tenant.client_id, list(allowed), query, embedded, settings.candidates_per_method
-        ),
-    )
+    with span("search index", **{"app.documents_in_scope": len(allowed)}) as current:
+        rows = await db.knowledge(
+            tenant,
+            lambda pg: candidates(
+                pg, tenant.client_id, list(allowed), query, embedded, settings.candidates_per_method
+            ),
+        )
+        current.set_attribute("app.candidates", len(rows))
     info.semantic_candidates = sum(r["semantic_rank"] is not None for r in rows)
     info.keyword_candidates = sum(r["keyword_rank"] is not None for r in rows)
     ranked, wanted = rank(rows, query), _identifiers(query)

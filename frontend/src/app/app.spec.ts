@@ -548,8 +548,26 @@ describe('App', () => {
       daily_limit_usd: '2',
       spent_today_usd: '0',
       last_30_days: [],
+      routes: [
+        {
+          route: 'AGENT',
+          questions: 12,
+          answered: 9,
+          abstained: 3,
+          denied: 0,
+          rules_instead_of_model: 1,
+          stored_answers: 2,
+          confirmed: 4,
+          rejected: 1,
+          median_ms: 412,
+          p95_ms: 987,
+          estimated_cost_usd: '0',
+        },
+      ],
     });
     expect(page.textContent).toContain('Nothing is sent or paid');
+    expect(page.textContent).toContain('987 ms');
+    expect(page.textContent).toContain('4 / 1');
   });
 
   it('withdraws an accepted document with a reason', async () => {

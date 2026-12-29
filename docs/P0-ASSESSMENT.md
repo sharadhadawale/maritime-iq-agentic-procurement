@@ -58,9 +58,9 @@ A probe of the running V3.1 API then showed:
 | 14 | All services share one RabbitMQ account | Medium | Open: P1 |
 | 15 | TLS certificates are not verified locally; MongoDB and RabbitMQ use no TLS | Medium | Open: before any shared use |
 | 16 | No tool or screen for reviewing dead messages | Medium | Open: P1 |
-| 17 | Image tags and indirect Python packages are not fixed to exact versions | Medium | Open: P4 |
+| 17 | Image tags and indirect Python packages are not fixed to exact versions | Medium | Resolved in P4 |
 | 18 | The web app is not in a container | Low | Open: P1 |
-| 19 | No trace collector | Low | Open: P4 |
+| 19 | No trace collector | Low | Resolved in P4 |
 | 20 | No continuous integration | Medium | Open: P1 |
 
 ## Architecture inconsistencies resolved

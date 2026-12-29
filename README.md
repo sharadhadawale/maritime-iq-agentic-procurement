@@ -6,7 +6,13 @@ bounded AI agent explains what it holds. All companies, people and data are fict
 
 ![Master architecture](docs/diagrams/00-master-architecture.svg)
 
-**Current phase: P3, the procurement assistant.** Ask "Which approved supplier can supply
+**Current phase: P4, evaluation.** The assistant is measured with 206 labelled questions
+and attacks, half of them held out: it showed nothing private in 44 of 44 attacks and found
+the right passage for every question, but its offline mock put the right fact into only 10
+of 20 held-out answers. The [evaluation](docs/EVALUATION.md) shows what works and what does
+not. Each question can be followed through all services as one trace.
+
+**The assistant (P3).** Ask "Which approved supplier can supply
 a suitable marine water pump for Ocean Star before departure?" and get the calculated
 options, with the document and page behind each statement. It combines hybrid search over
 accepted documents, eight read-only tools on an MCP server, and one agent with a fixed
@@ -30,10 +36,11 @@ docker compose up -d --build --wait
 .\scripts\demo.ps1             # registration to acknowledged order
 .\scripts\demo-documents.ps1   # documents, duplicates and scores
 .\scripts\demo-assistant.ps1   # the assistant, with sources, refusals and MCP
+.\scripts\evaluate.ps1         # measures the assistant, about two minutes
 ```
 
 Then open <http://localhost:4200>. API documentation is at
-<http://localhost:8000/docs>.
+<http://localhost:8000/docs>, and traces are at <http://localhost:16686>.
 
 `setup.ps1` creates `.env` with random passwords and keeps any that exist. It also
 downloads the embedding model (about 70 MB) for the tests.
@@ -95,6 +102,11 @@ Run `demo-assistant.ps1` first. It adds the manuals, the departure and the quota
 | 5. Ask again and see steps, time, tokens and search counts | Dana Developer | Procurement assistant |
 | 6. Withdraw a manual, then ask about it again | Joan Verifier, then Nina North | Document review, Procurement assistant |
 
+To see what happened inside a question, open <http://localhost:16686>, choose the service
+`maritime-erp-api` and the operation `POST /api/v1/assistant/questions`. Traces hold steps
+and times, never the question itself. Dana's screen also shows results, times and estimated
+cost for each route.
+
 Try "Approve supplier SUP-004" or a question the documents cannot answer. More examples
 are in the [sample answers](docs/SAMPLE-ANSWERS.md). To use the tools from another
 program, see the [MCP guide](docs/MCP.md).
@@ -123,8 +135,13 @@ a local stand-in.
 ```powershell
 .\scripts\test.ps1       # all tests and checks, side by side
 .\scripts\validate.ps1   # health, outage, recovery and persistence checks
-.\scripts\package.ps1    # creates dist\maritime-erp-P3.zip from committed files
+.\scripts\evaluate.ps1   # measures the assistant again and saves the report
+.\scripts\audit.ps1      # looks for known security problems in the libraries
+.\scripts\package.ps1    # creates dist\maritime-erp-P4.zip from committed files
 ```
+
+To change a Python library, edit `backend\pyproject.toml` and run
+`.\scripts\audit.ps1 -Lock`, which writes new lock files.
 
 Tests create their own databases and remove them afterwards, so your demo data
 is not touched. Without Docker, the service tests are skipped. `validate.ps1`
@@ -143,7 +160,7 @@ backend/app/       API, worker, MCP server, database setup and seed data
 backend/app/sql/   SQL Server and PostgreSQL scripts
 backend/tests/     tests with and without services
 frontend/          Angular web app and its nginx container
-data/              fictional data, sample documents, extracted JSON and saved answers
+data/              fictional data, sample documents, saved answers, evaluation cases and results
 docs/              architecture, sequences, API guide and status
 docs/diagrams/     SVG diagrams and the script that draws them
 scripts/           PowerShell commands
@@ -151,7 +168,8 @@ scripts/           PowerShell commands
 
 ## Documents
 
-- [P3 acceptance results and limitations](docs/STATUS.md)
+- [P4 acceptance results and limitations](docs/STATUS.md)
+- [Evaluation of the assistant](docs/EVALUATION.md)
 - [Sample questions and answers](docs/SAMPLE-ANSWERS.md)
 - [MCP server guide](docs/MCP.md)
 - [Retrieval evaluation](docs/RETRIEVAL-EVALUATION.md)
@@ -159,6 +177,7 @@ scripts/           PowerShell commands
 - [Architecture: design, state machines and decisions](docs/ARCHITECTURE.md)
 - [Sequence diagrams](docs/SEQUENCES.md)
 - [API guide and Swagger walkthrough](docs/API.md)
+- [P3 acceptance results](docs/P3-RESULTS.md)
 - [P2 acceptance results](docs/P2-RESULTS.md)
 - [P1 acceptance results](docs/P1-RESULTS.md)
 - [P0 assessment of earlier versions](docs/P0-ASSESSMENT.md)

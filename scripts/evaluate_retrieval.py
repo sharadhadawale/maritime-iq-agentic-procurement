@@ -2,6 +2,7 @@
 
 Uses a throw-away PostgreSQL database (prefix "eval_") and the application's own code.
 --rerank also tries a cross-encoder, which is downloaded once (about 80 MB).
+--held-out uses the questions that were kept apart, instead of those used for choices.
 """
 
 import json
@@ -59,6 +60,16 @@ def load(settings) -> list[tuple[dict, list]]:
     return result
 
 
+def load_questions(chosen: str) -> list[dict]:
+    data = ROOT / "data"
+    cases = json.loads((data / "evaluation" / "cases.json").read_text("utf-8"))["search"]
+    found = [c | {"supplier_id": None} for c in cases if c["set"] == chosen]
+    if chosen == "development":
+        path = data / "knowledge-documents" / "questions.json"
+        found = json.loads(path.read_text("utf-8")) + found
+    return found
+
+
 def measure(rows_for, questions: list[dict], order, limit: int) -> dict:
     hits, reciprocal, tokens, answerable = 0, 0.0, 0, 0
     for q in questions:
@@ -85,9 +96,9 @@ def main() -> None:
     admin = AdminSettings(database_prefix="eval_")
     bootstrap.set_up_knowledge(admin, TENANT)
     embedder = get_embedder(settings.models_dir)
-    questions = json.loads(
-        (ROOT / "data" / "knowledge-documents" / "questions.json").read_text("utf-8")
-    )
+    questions = load_questions("held_out" if "--held-out" in sys.argv else "development")
+    answerable = sum(bool(q["expected_words"]) for q in questions)
+    print(f"{answerable} answerable and {len(questions) - answerable} other questions")
     documents = load(settings)
     vectors = {q["question"]: embedder.query(q["question"]) for q in questions}
     password = settings.knowledge_password(TENANT.client_id)
@@ -157,7 +168,10 @@ def main() -> None:
                     sum(v >= limit for v in best[True]),
                     sum(v < limit for v in best[False]),
                 )
-                print(f"  minimum {limit}: keeps {kept}/24 answerable, refuses {refused}/6 others")
+                print(
+                    f"  minimum {limit}: keeps {kept}/{answerable} answerable, "
+                    f"refuses {refused}/{len(questions) - answerable} others"
+                )
 
             started = time.perf_counter()
             for q in questions:

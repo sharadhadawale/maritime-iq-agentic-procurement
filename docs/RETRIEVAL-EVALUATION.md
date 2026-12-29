@@ -1,5 +1,8 @@
 # Retrieval evaluation
 
+**Update from P4:** [more questions](#more-questions-in-p4) confirm the choices below. The
+rest of this page is the record of P3. The [evaluation](EVALUATION.md) covers whole answers.
+
 Measured on 29 December 2026 with the application's own code, the real local embedding
 model and a real PostgreSQL database. Repeat it with:
 
@@ -10,7 +13,7 @@ model and a real PostgreSQL database. Repeat it with:
 **Read this first.** The test set is small: 30 questions about 18 synthetic files, all
 written for this project. One question more or less is noise. The results are good enough
 to choose starting values and to find mistakes. They do not predict results on real
-supplier documents. A larger set is planned for P4.
+supplier documents.
 
 ## Method
 
@@ -34,8 +37,31 @@ supplier documents. A larger set is planned for P4.
 
 **Reranking** put the right passage first more often (23 of 24, against 20). All five
 passages go to the answer, though, and there the result was the same: 24 of 24. It adds
-about 0.55 s to each search and another model to run. It is worth trying again in P4 with
-more questions, and with a real language model, for which the order may matter.
+about 0.55 s to each search and another model to run.
+
+## More questions in P4
+
+`evaluate_retrieval.py --rerank` now uses the 30 questions and 24 new ones. With
+`--held-out` it uses 26 others, which were written before measuring and changed nothing.
+No supplier filter is set for the new questions, so they are harder.
+
+| Among the first five, order (MRR) | 42 development | 20 held-out |
+|---|---|---|
+| Semantic | 41 found, 0.74 | 19 found, 0.75 |
+| Keyword | 42 found, **0.90** | 20 found, **0.93** |
+| **Hybrid (used)** | **42 found**, 0.87 | **20 found**, 0.84 |
+| Hybrid with reranking | 42 found, **0.98** | 20 found, **0.93** |
+
+- **Hybrid stays.** All five passages are used, and it finds all of them. Keyword search
+  alone now has the better order. These questions often use the words of the documents,
+  which favours it. Semantic search is kept for questions that do not.
+- **Reranking stays out.** It improves the order, but finds nothing more, and adds 0.8 s to
+  an answer that takes 0.2 to 0.3 s. A real language model could profit from the order.
+- **The similarity limit is not enough.** Near-miss questions, such as "How heavy is the
+  BAP-115?", are as similar as real ones: it refuses 5 of 12 and 0 of 6. A later check of
+  the passage's words now refuses 12 of 12 and 5 of 6.
+- **Smaller passages** (120/20) had a better order on the held-out questions (0.98), but not
+  on the development ones (0.87 for both). They are worth another look with real documents.
 
 ## What the measurements changed
 

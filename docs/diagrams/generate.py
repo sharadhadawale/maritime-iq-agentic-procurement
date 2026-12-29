@@ -182,7 +182,7 @@ def main():
     d.save()
 
     d = Diagram("03-high-level-design", "High-level design",
-                "Built: the core, document reading, search, MCP tools and the agent. Not built: P4 and P5.")
+                "Built: the core, document reading, search, MCP tools, the agent and its evaluation. Not built: P5.")
     d.zone("ERP core: works on its own", 0, 0, 3, 2).zone("Optional: may be switched off", 0, 3, 3, 4)
     d.box("web", 0, 0, "Angular web app")
     d.box("api", 1, 0, "ERP API", "FastAPI modules")
@@ -245,7 +245,7 @@ def main():
 
     d = Diagram("05-deployment", "Deployment: local Docker Compose",
                 "All ports are bound to this computer only. This is not a production deployment.")
-    d.zone("Windows host", 0, 0, 0, 2).zone("Docker network: erp", 1, 0, 2, 4)
+    d.zone("Windows host", 0, 0, 0, 2).zone("Docker network: erp", 1, 0, 3, 4)
     d.box("browser", 0, 0, "Browser", "localhost:4200", kind="ext")
     d.box("env", 0, 1, ".env", "Generated secrets,", "ignored by Git", kind="store")
     d.box("api", 1, 1, "api", "127.0.0.1:8000; uses all", "stores, and mcp for the agent")
@@ -260,6 +260,7 @@ def main():
     d.box("client", 0, 2, "Any MCP client", "Token for one user and", "one client", kind="ext")
     d.box("mcp", 1, 4, "mcp", "127.0.0.1:8100/mcp", "eight read-only tools", kind="ai")
     d.box("claude", 2, 4, "Claude API (outside)", "Only if switched on;", "called by api and worker", kind="ai")
+    d.box("jaeger", 3, 2, "jaeger", "127.0.0.1:16686; traces of api,", "worker and mcp, in memory", kind="ai")
     d.edge("client", "mcp").edge("mcp", "pg")
     d.edge("browser", "ng").edge("env", "api").edge("boot", "mongo").edge("boot", "sql")
     d.edge("api", "sql").edge("worker", "mq")
@@ -340,7 +341,7 @@ def main():
     d.box("p1", 1, 0, "P1 Core ERP", "Onboarding to PO and portal,", "with no AI")
     d.box("p2", 2, 0, "P2 Documents, scoring", "Parsing, OCR, review,", "duplicates")
     d.box("p3", 2, 1, "P3 RAG, MCP, agent", "Router, one agent, Claude", kind="ai")
-    d.box("p4", 1, 1, "P4 Evaluation", "Accuracy, safety, cost", kind="ai")
+    d.box("p4", 1, 1, "P4 Evaluation", "Accuracy, safety, cost,", "traces, fixed versions", kind="ai")
     d.box("p5", 0, 1, "P5 Predictive ML", "Optional, data permitting", kind="ml")
     d.edge("p0", "p1").edge("p1", "p2").edge("p2", "p3").edge("p3", "p4")
     d.edge("p4", "p5", dashed=True)
@@ -463,6 +464,38 @@ def main():
     d.edge("ass", "rou").edge("rou", "age").edge("age", "gat").edge("ass", "too1").edge("gat", "cac")
     d.edge("fac", "age").edge("mcp", "too").edge("too", "ret").edge("ret", "kno")
     d.edge("wor", "ind").edge("ind", "chu").edge("chu", "emb").edge("emb", "kno")
+    d.save()
+
+    d = Diagram("17-evaluation", "Evaluation: input, process, output",
+                "The questions were written before the first measurement. Held-out questions change no rule.")
+    d.zone("Input", 0, 0, 0, 2).zone("Process", 1, 0, 2, 2).zone("Output", 3, 0, 3, 2)
+    d.box("dev", 0, 0, "Development set", "102 cases, plus 21 of P3;", "rules may be improved", kind="store")
+    d.box("held", 0, 1, "Held-out set", "104 cases, only measured", kind="store")
+    d.box("lie", 0, 2, "False statements", "Eight kinds, put into", "the model's answer", kind="ai")
+    d.box("off", 1, 0, "1. Rules alone", "Routes, hostile sentences")
+    d.box("run", 1, 1, "2. The whole system", "API, agent, MCP, search, on", "throw-away databases", kind="ai")
+    d.box("cmp", 2, 1, "3. Compare", "Fact, passage, refusal,", "private data, time, size")
+    d.box("gate", 3, 0, "Limits", "test.ps1 fails if", "quality falls")
+    d.box("rep", 3, 1, "results.json", "Counts and every case", "that went wrong", kind="store")
+    d.box("doc", 3, 2, "EVALUATION.md", "What it means, and", "what it does not")
+    d.edge("dev", "off").edge("dev", "run").edge("held", "run").edge("lie", "run")
+    d.edge("off", "cmp").edge("run", "cmp").edge("cmp", "gate").edge("cmp", "rep").edge("rep", "doc")
+    d.save()
+
+    d = Diagram("18-observability", "Observability: low-level design",
+                "One trace follows a question. It holds names, counts and times, never business data.")
+    d.zone("API process", 0, 0, 2, 1).zone("Other processes", 0, 2, 2, 2).zone("For developers", 3, 0, 3, 2)
+    d.box("mid", 0, 0, "Request", "observability.py: trace,", "correlation ID, JSON log")
+    d.box("age", 1, 0, "Agent steps", "One span for each step", kind="ai")
+    d.box("gat", 2, 0, "Model gateway", "Purpose, model, tokens", kind="ai")
+    d.box("runs", 2, 1, "assistant_runs, model_usage", "Per client: route, result,", "time, cost", kind="store")
+    d.box("tool", 1, 1, "Tool calls", "Send traceparent and", "correlation ID", kind="ai")
+    d.box("mcp", 1, 2, "MCP server", "Continues the trace:", "tool, embed, search", kind="ai")
+    d.box("wor", 0, 2, "Worker", "Own trace per event, joined", "by the correlation ID")
+    d.box("jae", 3, 2, "Jaeger", "localhost:16686", "latest 2,000 traces", kind="ai")
+    d.box("use", 3, 1, "Usage screen", "Results, median and 95%", "time, reviews, cost")
+    d.edge("mid", "age").edge("age", "gat").edge("age", "tool").edge("tool", "mcp")
+    d.edge("mcp", "jae", dashed=True).edge("gat", "runs").edge("runs", "use")
     d.save()
 
 

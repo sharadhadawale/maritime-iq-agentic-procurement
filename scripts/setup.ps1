@@ -59,7 +59,9 @@ if (-not (Test-Path $python)) {
 }
 Push-Location (Join-Path $root 'backend')
 try {
-    & $python -m pip install --disable-pip-version-check -q -e '.[dev]'
+    & $python -m pip install --disable-pip-version-check -q --require-hashes -r requirements-dev.lock
+    if ($LASTEXITCODE) { throw 'Backend install failed.' }
+    & $python -m pip install --disable-pip-version-check -q --no-deps -e .
     if ($LASTEXITCODE) { throw 'Backend install failed.' }
     # About 65 MB, once. Afterwards everything runs without the internet.
     & $python -m app.embeddings

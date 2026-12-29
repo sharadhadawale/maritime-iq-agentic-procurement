@@ -23,6 +23,8 @@ Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
 | [Hybrid retrieval](diagrams/14-hybrid-retrieval.svg) | Input, process and output of a search |
 | [Procurement agent](diagrams/15-procurement-agent.svg) | Input, process and output of the one agent |
 | [Assistant modules](diagrams/16-assistant-modules.svg) | Low-level design of P3 |
+| [Evaluation](diagrams/17-evaluation.svg) | Input, process and output of the quality measurement |
+| [Observability](diagrams/18-observability.svg) | Low-level design of traces and usage numbers |
 
 ## Three layers
 
@@ -229,12 +231,14 @@ supplier with an unknown condition is marked for review and never recommended.
 
 **Checks of an answer.** Each claim must cite a fact or a passage. A quote must be in the
 passage word for word, and every number and company in the claim must be in its source. A
+claim may not add or drop a "not", and must share a word with what it quotes. A
 different recommendation than the calculated one discards the whole answer. What fails is
 sent back once, if a call is left, and is then removed. If nothing is left, or the model
 is not available, fixed rules write the answer from the same facts.
 
 **Untrusted text.** Sentences that address a language model are removed from passages and
-reported. That is only a filter for noise. The real protection is that the model has no
+reported. That is only a filter for noise, and it missed every new wording in the
+[evaluation](EVALUATION.md). The real protection is that the model has no
 tools of its own, that code chooses and limits the calls, and that the result is checked
 by plain comparison.
 
@@ -245,6 +249,35 @@ answer is deleted with any document it cites, and after 7 days.
 **Model gateway.** The default is a mock: the same rules that write the fallback answer.
 With `claude`, the gateway sends the question, the facts and the passages, in one fixed
 answer format, and records tokens and estimated cost for each client.
+
+## P4: evaluation and observability
+
+**High-level design.** P4 adds no feature for the buyer. It measures the assistant, shows
+what happens inside a question, and fixes what is installed. The ERP core is unchanged.
+
+**Evaluation.** [`quality.py`](../backend/tests/quality.py) runs the labelled questions of
+[`cases.json`](../data/evaluation/cases.json) against the whole system on throw-away
+databases. It is also a test: `test.ps1` fails if safety breaks or quality falls below a
+limit. See [the evaluation](EVALUATION.md) for the method and results.
+
+**Traces.** Each request starts a trace. The agent's steps, tool calls, the MCP server's
+work and the model call are spans in it, because the API sends the standard `traceparent`
+header to the MCP server. An event waits in the outbox, so the worker starts a trace of its
+own, joined by `app.correlation_id`. The same ID is in the logs and in `X-Correlation-ID`.
+
+| A span may hold | A span never holds |
+|---|---|
+| Step, tool and route names; client; counts, tokens, times; the type of an error | Question, answer, passage, supplier, price, or the text of an error |
+
+Traces are sent in the background. If Jaeger is down, they are lost and nothing else
+changes. Jaeger has no sign-in, so its port is open to this computer only.
+
+**Quality in use.** `GET /assistant/usage` gives a developer the results, median and 95%
+times, human confirmations and estimated cost for each route of one client.
+
+**Fixed versions.** Images are named by digest. `requirements.lock` holds the version and
+hash of every Python package, and `package-lock.json` those of the web app.
+`scripts\audit.ps1` checks them against public lists of security problems.
 
 ## Low-level design
 
@@ -341,4 +374,10 @@ a guide, and the buyer may choose any valid quotation.
     the image, so no document text leaves the computer to be indexed.
 23. **Code decides, the model words.** The model never chooses a supplier, and its answer
     cannot change one.
-24. **Reranking is left out**, because it did not find more in the evaluation.
+24. **Reranking is left out.** P4 tried it again with 62 answerable questions. The right
+    passage was already among the five for all of them, and it adds about 0.8 s.
+25. **Held-out questions decide no rule.** Otherwise the numbers would only show that the
+    system knows its own test.
+26. **A refusal is better than a wrong answer.** The limit for answering by rules was chosen
+    for few wrong answers, not for many right ones.
+27. **The trace viewer is optional.** No service waits for it.

@@ -78,12 +78,13 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
     async def lifespan(_: FastAPI):
         yield
         await databases.close()
+        app.state.tracer_provider.shutdown()
 
-    app = FastAPI(title="Maritime Agentic ERP", version="3.3.3", lifespan=lifespan)
+    app = FastAPI(title="Maritime Agentic ERP", version="3.3.4", lifespan=lifespan)
     app.state.databases = databases
     app.state.settings = settings
     app.state.model_gateway = build_gateway(settings, databases)
-    app.state.tracer_provider = build_tracer_provider(settings.otel_console)
+    app.state.tracer_provider = build_tracer_provider(settings, "api")
     install_error_handlers(app)
     install_request_middleware(app, app.state.tracer_provider)
     dependency_checks = default_checks(settings, databases) if checks is None else checks

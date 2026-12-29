@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
+from opentelemetry.trace import SpanKind
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -27,7 +28,7 @@ from app.config import Settings, get_settings
 from app.databases import Databases
 from app.demo_data import CLIENTS
 from app.errors import AppError
-from app.observability import configure_logging
+from app.observability import ContinueTrace, build_tracer_provider, configure_logging, span
 from app.security import MCP_AUDIENCE, Principal, read_token
 from app.tenancy import TenantContext
 
@@ -77,7 +78,7 @@ def build_server(settings: Settings, databases: Databases) -> MCPServer:
         "maritime-procurement",
         title="Maritime procurement (read-only)",
         instructions=INSTRUCTIONS,
-        version="3.3.3",
+        version="3.3.4",
         token_verifier=TokenCheck(settings),
         auth=AuthSettings(
             issuer_url="http://127.0.0.1:8000",
@@ -98,7 +99,8 @@ def build_server(settings: Settings, databases: Databases) -> MCPServer:
         )
         given = {k: v for k, v in arguments.items() if v is not None}
         try:
-            return await t.Tools(databases, principal, TenantContext(client)).call(name, given)
+            with span(f"mcp {name}", SpanKind.SERVER, **{"app.client_id": client}):
+                return await t.Tools(databases, principal, TenantContext(client)).call(name, given)
         except AppError as exc:
             raise ToolError(exc.message) from exc
 
@@ -185,6 +187,7 @@ def create_mcp_app(settings: Settings | None = None, databases: Databases | None
             allowed_origins=[],  # No web page may call this server.
         ),
     )
+    app.add_middleware(ContinueTrace, provider=build_tracer_provider(settings, "mcp"))
     return app
 
 

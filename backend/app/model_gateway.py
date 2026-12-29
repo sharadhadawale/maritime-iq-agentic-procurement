@@ -17,10 +17,12 @@ from decimal import Decimal
 from typing import Protocol
 
 import anthropic
+from opentelemetry.trace import SpanKind
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import Settings
 from app.databases import Databases
+from app.observability import span
 from app.tenancy import TenantContext
 
 logger = logging.getLogger(__name__)
@@ -207,8 +209,15 @@ class ModelGateway:
             started, tokens, model = time.perf_counter(), (0, 0), self.name
             outcome = "OK"
             try:
-                async with asyncio.timeout(self._settings.model_timeout_seconds):
-                    reply = await self._provider.answer(task)
+                with span(f"chat {self.name}", SpanKind.CLIENT) as current:
+                    current.set_attributes({"app.purpose": task.purpose, "app.attempt": attempt})
+                    current.set_attribute("gen_ai.operation.name", "chat")
+                    current.set_attribute("gen_ai.request.model", self.name)
+                    async with asyncio.timeout(self._settings.model_timeout_seconds):
+                        reply = await self._provider.answer(task)
+                    current.set_attribute("gen_ai.response.model", reply.model)
+                    current.set_attribute("gen_ai.usage.input_tokens", reply.input_tokens)
+                    current.set_attribute("gen_ai.usage.output_tokens", reply.output_tokens)
                 tokens, model = (reply.input_tokens, reply.output_tokens), reply.model
                 return reply.output
             except TimeoutError as exc:

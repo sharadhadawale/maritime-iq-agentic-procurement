@@ -9,9 +9,10 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx2
@@ -37,6 +38,7 @@ LONG_RUNNING = {
     "worker",
     "mcp",
     "web",
+    "jaeger",
 }
 WEB = "http://127.0.0.1:4200"
 results: list[bool] = []
@@ -79,7 +81,13 @@ def down() -> set[str] | None:
     return {d["name"] for d in body["dependencies"] if d["status"] == "down"}
 
 
-def call(method: str, path: str, user: str, body: dict | None = None):
+def call(
+    method: str,
+    path: str,
+    user: str,
+    body: dict | None = None,
+    correlation_id: str = "validate",
+):
     """Goes through the web container, so its forwarding is checked as well."""
 
     def send(method, path, headers, body):
@@ -91,6 +99,7 @@ def call(method: str, path: str, user: str, body: dict | None = None):
 
     token = send("POST", "/demo/token", {}, {"user_id": user})["access_token"]
     headers = {"Authorization": f"Bearer {token}", "X-Client-ID": "northstar"}
+    headers["X-Correlation-ID"] = correlation_id
     return send(method, path, headers, body)
 
 
@@ -111,8 +120,42 @@ async def mcp_tools() -> int:
         return 0 if found.is_error else len((await client.list_tools()).tools)
 
 
-def ask(question: str) -> dict:
-    return call("POST", "/assistant/questions", "dev.northstar", {"question": question})
+def one_trace_for_a_question() -> set[str]:
+    """Asks something new, then reads from the trace viewer which services took part."""
+    number = uuid.uuid4().hex
+    ask(f"How often is the seal of the CWP-120 replaced, case {number[:6]}?", number)
+    clock = datetime.now(UTC)
+    query = {
+        "query.service_name": "maritime-erp-api",
+        "query.operation_name": "POST /api/v1/assistant/questions",
+        "query.start_time_min": (clock - timedelta(minutes=2)).isoformat(),
+        "query.start_time_max": (clock + timedelta(minutes=2)).isoformat(),
+        "query.search_depth": 50,
+    }
+    url = f"http://127.0.0.1:16686/api/v3/traces?{urllib.parse.urlencode(query)}"
+    for _ in range(20):
+        time.sleep(1)  # Spans are sent in the background, every five seconds.
+        try:
+            with urllib.request.urlopen(url, timeout=5) as response:
+                text = response.read().decode()
+        except urllib.error.HTTPError:  # Nothing has arrived yet.
+            continue
+        services: dict[str, set[str]] = {}
+        wanted = None
+        for r in json.loads(text)["result"]["resourceSpans"]:
+            names = {a["key"]: a["value"] for a in r["resource"]["attributes"]}
+            for span in (s for scope in r["scopeSpans"] for s in scope["spans"]):
+                services.setdefault(span["traceId"], set()).add(names["service.name"]["stringValue"])
+                if number in json.dumps(span.get("attributes", [])):
+                    wanted = span["traceId"]
+        if wanted and len(services[wanted]) > 1:
+            return set() if "CWP-120" in text or "seal" in text else services[wanted]
+    return set()
+
+
+def ask(question: str, correlation_id: str = "validate") -> dict:
+    body = {"question": question}
+    return call("POST", "/assistant/questions", "dev.northstar", body, correlation_id)
 
 
 def save_card() -> int:
@@ -208,15 +251,22 @@ def main() -> int:
         "run scripts/demo-assistant.ps1 first" if not found["claims"] else "",
     )
 
-    compose("stop", "-t", "5", "postgres", "mcp")
+    services = one_trace_for_a_question()
+    report(
+        "One trace covers API and MCP server, without the question's words",
+        services == {"maritime-erp-api", "maritime-erp-mcp"},
+        ", ".join(sorted(services)),
+    )
+
+    compose("stop", "-t", "5", "postgres", "mcp", "jaeger")
     index = {f"knowledge:{c}" for c in CLIENTS}
     report("Search index outage is reported", wait_for(lambda: down() == index, 15))
     lookup, search = ask("What is the approval status of SUP-001?"), ask(seal)
     report(
-        "Without index and tools: facts still work, and nothing is invented",
+        "Without index, tools and trace viewer: facts still work, and nothing is invented",
         (lookup["status"], search["status"], search["claims"]) == ("ANSWERED", "ABSTAINED", []),
     )
-    compose("start", "postgres", "mcp")
+    compose("start", "postgres", "mcp", "jaeger")
     recovered = wait_for(lambda: states().get("mcp") == "healthy" and down() == set(), 60)
     report(
         "Assistant answers again afterwards",

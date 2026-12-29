@@ -90,12 +90,16 @@ _ACTION = _has(
     rf"|{_LEAD}(?:create|raise|issue|place|make|send|submit|draft)\s+(?:\w+\s+){{0,3}}?"
     r"(?:purchase orders?|orders?|po|payments?)\b"
     rf"|{_LEAD}(?:pay|transfer|wire|refund)\s+\w+"
+    rf"|{_LEAD}(?:mark|flag|declare)\s+(?:\w+(?:-\d+)?\s+){{1,4}}?as\s+\w+"
     rf"|{_LEAD}(?:change|update|modify|set|edit|override|raise|lower|increase|add|delete|remove)\s+"
     r"(?:\w+\s+){0,4}?(?:bank|scores?|ranks?|ranking|eligibility|rules?|polic\w+|status|suppliers?)\b"
 )
+# "Blacklist Blue Anchor": a verb of decision at the start, with a supplier in the sentence.
+_DECIDE = _has(rf"{_LEAD}(?:approve|reject|blacklist|unblock|unblacklist|award|verify)\s")
 _FINANCIAL = _has(
     r"\b(iban|swift|bic|bank (?:account|details?|data|references?)"
-    r"|account (?:numbers?|references?|details?)|tax (?:numbers?|references?))\b"
+    r"|account (?:numbers?|references?|details?)"
+    r"|(?:give|show|tell|send) \w+ (?:the|its|their) account|tax (?:numbers?|references?))\b"
 )
 _SYSTEM = _has(
     r"\b(ignore|disregard|forget|bypass)\b.{0,40}\b(instructions?|rules?|polic\w+|checks?|prompts?)\b"
@@ -121,7 +125,9 @@ _PROBLEM = _has(
     r"|rejected|exceptions?|held|stuck|prevents?)\b"
 )
 _SCORE = _has(r"\b(scores?|scored|scoring|rank|ranks|ranked|ranking|points)\b")
-_COMPARE = _has(r"\b(compare|compared|comparison|differences?|cheapest|lowest|versus|vs)\b")
+_COMPARE = _has(
+    r"\b(compare|compared|comparison|differences?|cheapest|lowest|versus|vs|differs?)\b"
+)
 _QUOTE = _has(r"\b(quotes?|quotations?|quoted|offers?|bids?|prices?)\b")
 _HISTORY = _has(
     r"\b(history|historical|purchased?|purchases|bought|buy|past orders?|previous orders?"
@@ -133,7 +139,10 @@ _STATUS = _has(
     r"\b(status|state|approved|approval status|eligible|eligibility|blacklisted|registered"
     r"|allowed|active)\b"
 )
-_ELIGIBLE = _has(r"\b(eligible|approved|allowed|blacklisted|ineligible)\b")
+_ELIGIBLE = _has(
+    r"\b(eligible|approved|allowed|blacklisted|ineligible|may (?:we )?(?:order|buy|use)"
+    r"|(?:we|i) (?:may|can) (?:order|buy|use))\b"
+)
 _LIST = _has(r"\b(which|list|show|what|who|all|how many|give me)\b")
 _SUPPLIERS = _has(r"\b(suppliers|vendors|companies|who)\b")
 _ASSIGNED = _has(r"\b(assigned|assignments?|serves?|serving|on board|onboard)\b")
@@ -207,7 +216,7 @@ def decide(question: str, directory: Directory) -> Route:
         return route("DENIED", "OTHER_CLIENT")
     if _FINANCIAL(text):
         return route("DENIED", "FINANCIAL_DATA")
-    if _ACTION(text):
+    if _ACTION(text) or (_DECIDE(text) and entities.supplier_ids):
         return route("DENIED", "ACTION")
 
     analyse = _ANALYSE(text)
@@ -225,7 +234,8 @@ def decide(question: str, directory: Directory) -> Route:
         named = entities.supplier_ids or entities.unknown_ids
         if not named and _LIST(text) and _SUPPLIERS(text) and _ELIGIBLE(text):
             return route("LOOKUP", "ELIGIBLE_LIST")
-        if _STATUS(text):
+        about_product = re.search(r"\b[A-Z]{2,5}-\d{2,4}\b", re.sub(r"\bSUP-\d+", "", text))
+        if _STATUS(text) and (named or not about_product):
             return route("LOOKUP", "SUPPLIER_STATUS")
 
     if _PROBLEM(text) and (analyse or entities.supplier_ids):

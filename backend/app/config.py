@@ -131,7 +131,9 @@ class Settings(_Base, DuplicateLimits):
 
     scoring_policy_file: Path = Path(__file__).parent / "policies" / "scoring-2026.1.json"
 
+    # Traces hold names of steps, counts and times, never a question or an answer.
     otel_console: bool = False
+    otel_endpoint: str = ""  # For example http://jaeger:4318. Empty sends nothing.
 
 
 class AdminSettings(_Base):
