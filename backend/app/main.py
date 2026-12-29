@@ -16,6 +16,7 @@ from app import (
     duplicates,
     evaluation,
     portal,
+    predictions,
     procurement,
     registration,
     suppliers,
@@ -145,6 +146,7 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
         documents,
         duplicates,
         evaluation,
+        predictions,
         synchronisation,
         assistant,
     ):

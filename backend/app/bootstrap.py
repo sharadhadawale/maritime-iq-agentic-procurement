@@ -133,7 +133,8 @@ def set_up_sql(settings: AdminSettings, tenant: TenantContext) -> None:
             f"DENY UPDATE ON procurement.audit_log TO [{user}]; "
             f"DENY UPDATE ON accounting.audit_log TO [{user}]; "
             f"DENY INSERT, UPDATE ON accounting.bank_master TO [{user}]; "
-            f"DENY UPDATE ON procurement.supplier_evaluation TO [{user}]"
+            f"DENY UPDATE ON procurement.supplier_evaluation TO [{user}]; "
+            f"DENY INSERT, UPDATE ON procurement.prediction_model TO [{user}]"
         )
     finally:
         connection.close()
