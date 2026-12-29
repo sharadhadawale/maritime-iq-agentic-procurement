@@ -94,7 +94,12 @@ def settle_duplicates(supplier_id):
             "expected_version": pair["version"],
             "reason": "Separate demo companies with different registration numbers",
         }
-        send("POST", f"/jcds/duplicates/{pair['pair_id']}/decision", "joan.jcds", body=body)
+        send(
+            "POST",
+            f"/jcds/duplicates/{pair['pair_id']}/decision",
+            "joan.jcds",
+            body=body,
+        )
     if asked:
         say(f"joan.jcds answered {len(asked)} question(s) about similar company names")
 
@@ -144,7 +149,11 @@ def onboard(client, supplier_id):
     vessels = [v["vessel_id"] for v in send("GET", "/vessels", staff, client)]
     body = {
         "expected_version": 0,
-        "contact": {"name": "Asha Demo", "email": f"asha.{client}@supplier.example", "phone": ""},
+        "contact": {
+            "name": "Asha Demo",
+            "email": f"asha.{client}@supplier.example",
+            "phone": "",
+        },
         "vessel_ids": vessels[:1],
     }
     send("PUT", f"/suppliers/{supplier_id}/contact-card", staff, client, body)
@@ -164,7 +173,10 @@ def onboard(client, supplier_id):
             status="PENDING",
         ),
     )
-    path, body = f"/accounting/accounts/{account['account_id']}/decision", {"decision": "VERIFY"}
+    path, body = (
+        f"/accounting/accounts/{account['account_id']}/decision",
+        {"decision": "VERIFY"},
+    )
     refused(403, "POST", path, maker, client, body)
     send("POST", path, checker, client, body)
     ending = account["account_reference"][-4:]
@@ -249,7 +261,11 @@ def buy(client, supplier_id, vessel_id):
     say(f"{people['approver']} approved it (the buyer cannot)")
     wait(
         "the order in the portal",
-        lambda: one(send("GET", "/portal/orders", portal), client_id=client, po_id=order["po_id"]),
+        lambda: one(
+            send("GET", "/portal/orders", portal),
+            client_id=client,
+            po_id=order["po_id"],
+        ),
     )
     send("POST", f"/portal/orders/{client}/{order['po_id']}/acknowledge", portal)
     done = wait(

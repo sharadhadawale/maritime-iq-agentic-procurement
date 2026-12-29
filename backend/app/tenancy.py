@@ -30,6 +30,14 @@ class TenantContext:
     def sql_user(self) -> str:
         return f"erp_{self.client_id}_app"
 
+    @property
+    def knowledge_database(self) -> str:
+        return f"knowledge_{self.client_id}"
+
+    @property
+    def knowledge_user(self) -> str:
+        return f"knowledge_{self.client_id}_app"
+
     def cache_key(self, *parts: str) -> str:
         # Length prefixes stop ("a:b", "c") and ("a", "b:c") sharing a key.
         return f"tenant:{self.client_id}:" + "|".join(f"{len(p)}:{p}" for p in parts)

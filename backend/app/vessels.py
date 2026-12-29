@@ -4,11 +4,12 @@ There is no real vessel link. `vessel_store` stands in for the database on board
 and an online switch stands in for the satellite connection.
 """
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel
+from pymongo import ReturnDocument
 
 from app.databases import Databases
 from app.dependencies import ClientUser, Db, Staff, Tenant
@@ -26,10 +27,15 @@ class VesselView(BaseModel):
     vessel_id: str
     name: str
     online: bool
+    next_departure: date | None = None
 
 
 class ConnectivityIn(BaseModel):
     online: bool
+
+
+class DepartureIn(BaseModel):
+    next_departure: date | None
 
 
 class VesselSupplier(BaseModel):
@@ -170,7 +176,34 @@ async def deliver_due(db: Databases, tenant: TenantContext) -> int:
 @router.get("/vessels")
 async def list_vessels(_: ClientUser, tenant: Tenant, db: Db) -> list[VesselView]:
     found = db.registry(tenant).vessels.find().sort("_id", 1)
-    return [VesselView(vessel_id=v["_id"], name=v["name"], online=v["online"]) async for v in found]
+    return [vessel_view(v) async for v in found]
+
+
+def vessel_view(v: dict[str, Any]) -> VesselView:
+    return VesselView(
+        vessel_id=v["_id"],
+        name=v["name"],
+        online=v["online"],
+        next_departure=v.get("next_departure"),
+    )
+
+
+@router.put("/vessels/{vessel_id}/departure")
+async def set_departure(
+    vessel_id: str, body: DepartureIn, _: Staff, tenant: Tenant, db: Db
+) -> VesselView:
+    """The next planned departure. Deliveries for the vessel must arrive before it."""
+    if body.next_departure and body.next_departure < today():
+        raise AppError(422, "invalid_dates", "The departure is in the past.")
+    departure = str(body.next_departure) if body.next_departure else None
+    vessel = await db.registry(tenant).vessels.find_one_and_update(
+        {"_id": vessel_id},
+        {"$set": {"next_departure": departure}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if not vessel:
+        raise AppError(404, "vessel_not_found", "Vessel not found.")
+    return vessel_view(vessel)
 
 
 @router.post("/vessels/{vessel_id}/connectivity")
@@ -188,7 +221,7 @@ async def set_connectivity(
         await registry.vessel_deliveries.update_many(
             {"vessel_id": vessel_id, "status": "OFFLINE"}, {"$set": {"next_attempt_at": now()}}
         )
-    return VesselView(vessel_id=vessel_id, name=vessel["name"], online=body.online)
+    return vessel_view(vessel | {"online": body.online})
 
 
 @router.get("/vessels/{vessel_id}/suppliers")

@@ -6,12 +6,12 @@ from decimal import Decimal
 
 import mssql_python
 import pytest
-from conftest import TESSDATA, wait_for
+from conftest import TESSDATA, offline_model, wait_for
 from test_workflows import APPROVER, BLUE, FINANCE, NORTH, STAFF, Erp
 
 from app.config import REPO_ROOT
 from app.demo_data import USERS
-from app.model_gateway import FieldAnswer, MockProvider, ModelError
+from app.model_gateway import FieldAnswer, ModelError
 from app.samples import certificate, quotation, render
 from app.security import issue_token
 from app.tenancy import TenantContext
@@ -311,13 +311,13 @@ def test_a_cached_result_is_not_used_after_access_ends(erp):
 # --- The language model
 
 
-class Answering(MockProvider):
+class Answering:
     async def find_fields(self, request):
         words = "Fictional Elbe Assurance Office"
         return [FieldAnswer(field="issuing_organization", page=1, text=words)]
 
 
-class Broken(MockProvider):
+class Broken:
     async def find_fields(self, request):
         raise ModelError("test outage")
 
@@ -343,7 +343,7 @@ def test_model_outage_leaves_a_reviewable_result_and_a_later_run_asks_again(erp)
         erp.call(STAFF[NORTH], "POST", path, NORTH)
         document = erp.finished(document["document_id"])
     finally:
-        model.inner = MockProvider()
+        model.inner = offline_model()
     field = next(f for f in document["fields"] if f["name"] == "issuing_organization")
     assert (field["value"], field["method"]) == ("Fictional Elbe Assurance Office", "MODEL")
     assert (document["issues"], document["model"]) == ([], "test-model")

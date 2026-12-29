@@ -1,0 +1,212 @@
+[
+  {
+    "question": "What flow does the CWP-120 deliver?",
+    "supplier_id": null,
+    "expected_words": "Flow rate: 120 m3/h",
+    "document": "cwp-120-manual",
+    "page": 1
+  },
+  {
+    "question": "How much pressure can the BAP-115 withstand?",
+    "supplier_id": null,
+    "expected_words": "pressure: 12 bar",
+    "document": "bap-115-manual",
+    "page": 1
+  },
+  {
+    "question": "Can the BAP-115 be used with sea water?",
+    "supplier_id": null,
+    "expected_words": "short periods only",
+    "document": "bap-115-manual",
+    "page": 1
+  },
+  {
+    "question": "Which liquids must not go through the CWP-120?",
+    "supplier_id": null,
+    "expected_words": "drinking water",
+    "document": "cwp-120-manual",
+    "page": 1
+  },
+  {
+    "question": "Tightening torque for the CWP-120 foundation bolts",
+    "supplier_id": null,
+    "expected_words": "210 Nm",
+    "document": "cwp-120-manual",
+    "page": 2
+  },
+  {
+    "question": "Strainer mesh for the Blue Anchor pump",
+    "supplier_id": null,
+    "expected_words": "mesh of 5 mm",
+    "document": "bap-115-manual",
+    "page": 2
+  },
+  {
+    "question": "How often is the seal changed on the CWP-120?",
+    "supplier_id": null,
+    "expected_words": "8,000 hours",
+    "document": "cwp-120-manual",
+    "page": 2
+  },
+  {
+    "question": "How often is the seal changed?",
+    "supplier_id": "SUP-002",
+    "expected_words": "5,000 hours",
+    "document": "bap-115-manual",
+    "page": 2
+  },
+  {
+    "question": "When do the bearings need grease?",
+    "supplier_id": "SUP-001",
+    "expected_words": "2,000 hours",
+    "document": "cwp-120-manual",
+    "page": 2
+  },
+  {
+    "question": "At what vibration must I stop the CWP-120?",
+    "supplier_id": null,
+    "expected_words": "7.1 mm/s",
+    "document": "cwp-120-manual",
+    "page": 2
+  },
+  {
+    "question": "The pump delivers too little water, what now?",
+    "supplier_id": "SUP-001",
+    "expected_words": "blocked strainer",
+    "document": "cwp-120-manual",
+    "page": 2
+  },
+  {
+    "question": "When should the wear ring be replaced?",
+    "supplier_id": "SUP-002",
+    "expected_words": "1.2 mm",
+    "document": "bap-115-manual",
+    "page": 2
+  },
+  {
+    "question": "FICT-BAP-KIT-1",
+    "supplier_id": null,
+    "expected_words": "FICT-BAP-KIT-1",
+    "document": "bap-115-manual",
+    "page": 3
+  },
+  {
+    "question": "How quickly can a Harbour Crest engineer come on board?",
+    "supplier_id": null,
+    "expected_words": "48 hours",
+    "document": "cwp-120-manual",
+    "page": 3
+  },
+  {
+    "question": "What voids the warranty?",
+    "supplier_id": "SUP-001",
+    "expected_words": "parts of another make",
+    "document": "cwp-120-manual",
+    "page": 3
+  },
+  {
+    "question": "Where are the service engineers of Blue Anchor?",
+    "supplier_id": null,
+    "expected_words": "Hamburg",
+    "document": "bap-115-manual",
+    "page": 3
+  },
+  {
+    "question": "Which pumps does the marine type approval cover?",
+    "supplier_id": null,
+    "expected_words": "CWP-080",
+    "document": "marine-type-approval",
+    "page": 1
+  },
+  {
+    "question": "certificate FICT-MTA-7120",
+    "supplier_id": null,
+    "expected_words": "FICT-MTA-7120",
+    "document": "marine-type-approval",
+    "page": 1
+  },
+  {
+    "question": "When does the type approval expire?",
+    "supplier_id": "SUP-001",
+    "expected_words": "31 July 2031",
+    "document": "marine-type-approval",
+    "page": 1
+  },
+  {
+    "question": "Is a pressure test needed before delivery?",
+    "supplier_id": null,
+    "expected_words": "1.5 times",
+    "document": "marine-type-approval",
+    "page": 1
+  },
+  {
+    "question": "How much damage from lubricants is insured?",
+    "supplier_id": null,
+    "expected_words": "2,000,000",
+    "document": "lubricant-insurance",
+    "page": 1
+  },
+  {
+    "question": "Does the insurance pay for a delay?",
+    "supplier_id": "SUP-004",
+    "expected_words": "lost charter income",
+    "document": "lubricant-insurance",
+    "page": 1
+  },
+  {
+    "question": "What must happen before the first start?",
+    "supplier_id": "SUP-001",
+    "expected_words": "vent it",
+    "document": "cwp-120-manual",
+    "page": 2
+  },
+  {
+    "question": "Protection against corrosion in sea water",
+    "supplier_id": "SUP-001",
+    "expected_words": "zinc anodes",
+    "document": "cwp-120-manual",
+    "page": 2
+  },
+  {
+    "question": "Which canteen menu is served on Fridays?",
+    "supplier_id": null,
+    "expected_words": null,
+    "document": null,
+    "page": null
+  },
+  {
+    "question": "What is the capital of France?",
+    "supplier_id": null,
+    "expected_words": null,
+    "document": null,
+    "page": null
+  },
+  {
+    "question": "How do I reset my email password?",
+    "supplier_id": null,
+    "expected_words": null,
+    "document": null,
+    "page": null
+  },
+  {
+    "question": "Who won the football match yesterday?",
+    "supplier_id": null,
+    "expected_words": null,
+    "document": null,
+    "page": null
+  },
+  {
+    "question": "What is the share price of the company?",
+    "supplier_id": null,
+    "expected_words": null,
+    "document": null,
+    "page": null
+  },
+  {
+    "question": "Which films are on television tonight?",
+    "supplier_id": null,
+    "expected_words": null,
+    "document": null,
+    "page": null
+  }
+]

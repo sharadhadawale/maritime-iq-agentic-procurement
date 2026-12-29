@@ -9,11 +9,18 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pymongo import MongoClient, ReplaceOne
+from psycopg import sql as pg
+from pymongo import MongoClient, ReplaceOne, UpdateOne
 from pymongo.errors import OperationFailure
 
 from app.config import AdminSettings, DuplicateLimits
-from app.databases import JCDS_DATABASE, JCDS_USER, sql_connect, tenant_sql_connect
+from app.databases import (
+    JCDS_DATABASE,
+    JCDS_USER,
+    postgres_connect,
+    sql_connect,
+    tenant_sql_connect,
+)
 from app.demo_data import BANKS, CLIENTS
 from app.duplicates import compare, new_pair
 from app.names import reference_key
@@ -22,6 +29,8 @@ from app.seed import build_dataset
 from app.tenancy import TenantContext
 
 SCRIPTS = sorted((Path(__file__).parent / "sql").glob("*.sql"))
+KNOWLEDGE_SCRIPTS = sorted((Path(__file__).parent / "sql" / "knowledge").glob("*.sql"))
+POSTGRES_ADMIN = "erp"
 SEED_VERSION = 2
 _SAFE_PASSWORD = re.compile(r"[A-Za-z0-9]{16,128}")
 USER_NOT_FOUND = 11
@@ -73,6 +82,11 @@ def set_up_mongo(settings: AdminSettings) -> MongoClient:
         registry.documents.create_index(same_file, unique=True)
         registry.documents.create_index([("series_id", 1), ("version", 1)], unique=True)
         registry.documents.create_index("sha256")
+        registry.assistant_runs.create_index([("at", -1)])
+        registry.model_usage.create_index([("at", -1)])
+        # Only used to count calls in the last minute, so old ones are removed.
+        registry.tool_calls.create_index("at", expireAfterSeconds=7 * 86_400)
+        registry.tool_calls.create_index([("user", 1), ("at", -1)])
     return client
 
 
@@ -125,6 +139,35 @@ def set_up_sql(settings: AdminSettings, tenant: TenantContext) -> None:
         connection.close()
 
 
+def set_up_knowledge(settings: AdminSettings, tenant: TenantContext) -> None:
+    """The search index: a database per client that no other client's account can open."""
+    prefix = settings.database_prefix
+    database_name, user_name = prefix + tenant.knowledge_database, prefix + tenant.knowledge_user
+    database, user = pg.Identifier(database_name), pg.Identifier(user_name)
+    password = pg.Literal(settings.knowledge_password(tenant.client_id))
+    admin = settings.postgres_password.get_secret_value()
+
+    def connect(name: str):
+        return postgres_connect(
+            settings, name, POSTGRES_ADMIN, admin, autocommit=True, connect_timeout=15
+        )
+
+    with connect("knowledge") as server:
+        found = server.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (user_name,)).fetchone()
+        verb = pg.SQL("ALTER" if found else "CREATE")
+        server.execute(pg.SQL("{} ROLE {} LOGIN PASSWORD {}").format(verb, user, password))
+        known = "SELECT 1 FROM pg_database WHERE datname = %s"
+        if not server.execute(known, (database_name,)).fetchone():
+            server.execute(pg.SQL("CREATE DATABASE {}").format(database))
+        server.execute(pg.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(database))
+        server.execute(pg.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(database, user))
+    with connect(database_name) as connection:
+        for script in KNOWLEDGE_SCRIPTS:
+            connection.execute(script.read_text(encoding="utf-8"))
+        rights = "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {}"
+        connection.execute(pg.SQL(rights).format(user))
+
+
 def _replace(collection, records: list[dict], key: str) -> None:
     operations = []
     for record in records:
@@ -143,6 +186,21 @@ def load_duplicates(client: MongoClient, prefix: str, suppliers: list[dict]) -> 
             client[prefix + JCDS_DATABASE].duplicate_pairs.update_one(
                 {"_id": record.pop("_id")}, {"$setOnInsert": record}, upsert=True
             )
+
+
+def add_vessels(client: MongoClient, prefix: str, vessels: list[dict]) -> None:
+    """Vessels that a later phase added. Existing ones keep what users have changed."""
+    for tenant in map(TenantContext, CLIENTS):
+        missing = [
+            UpdateOne(
+                {"_id": v["vessel_id"]},
+                {"$setOnInsert": {"name": v["name"], "online": True}},
+                upsert=True,
+            )
+            for v in vessels
+            if v["client_id"] == tenant.client_id
+        ]
+        client[prefix + tenant.registry_database].vessels.bulk_write(missing)
 
 
 def load_mongo(client: MongoClient, prefix: str, data: dict[str, list[dict]]) -> bool:
@@ -380,6 +438,7 @@ def main(settings: AdminSettings | None = None) -> None:
     tenants = [TenantContext(c) for c in CLIENTS]
     for tenant in tenants:
         set_up_sql(settings, tenant)
+        set_up_knowledge(settings, tenant)
     print(f"Created JCDS and {len(tenants)} isolated clients.")
     if settings.environment in ("local", "test"):
         data = build_dataset()
@@ -391,6 +450,7 @@ def main(settings: AdminSettings | None = None) -> None:
         else:
             print("Fictional data is already there; nothing was overwritten.")
         load_duplicates(mongo, settings.database_prefix, data["suppliers"])
+        add_vessels(mongo, settings.database_prefix, data["vessels"])
     mongo.close()
 
 

@@ -13,7 +13,6 @@ from pydantic import ValidationError
 
 from app.config import REPO_ROOT, Settings
 from app.main import create_app
-from app.model_gateway import ModelRequest
 from app.observability import JsonFormatter
 
 
@@ -91,18 +90,6 @@ def test_logs_are_json():
     record.client_id = "northstar"
     entry = json.loads(JsonFormatter().format(record))
     assert (entry["message"], entry["client_id"]) == ("hello", "northstar")
-
-
-def test_mock_model_is_deterministic_and_labelled(settings):
-    provider = create_app(settings, checks={}).state.model_provider
-
-    def ask(client_id: str):
-        request = ModelRequest(client_id=client_id, purpose="summary", prompt="Hi")
-        return asyncio.run(provider.complete(request))
-
-    assert ask("northstar") == ask("northstar")
-    assert ask("northstar").text != ask("bluewake").text
-    assert ask("northstar").mocked is True
 
 
 def test_claude_provider_without_a_key_fails_at_startup():

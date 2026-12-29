@@ -103,6 +103,7 @@ export interface Vessel {
   vessel_id: string;
   name: string;
   online: boolean;
+  next_departure: string | null;
 }
 export interface Delivery {
   vessel_id: string;
@@ -288,6 +289,7 @@ export interface DocumentDetail extends DocumentSummary {
   issues: { code: string; field: string | null; message: string }[];
   review: { decision: string; by: string; at: string; reason: string; corrected: string[] } | null;
   can_review: boolean;
+  can_withdraw: boolean;
   can_download: boolean;
 }
 export interface DocumentPage {
@@ -394,4 +396,104 @@ export interface ScoringPolicy {
   version: string;
   weights: Record<string, string>;
   on_missing_data: string;
+}
+
+export interface Evidence {
+  evidence_id: string;
+  document_id: string;
+  filename: string;
+  kind_label: string;
+  supplier_id: string;
+  legal_name: string;
+  product: string | null;
+  source_version: number;
+  page: number;
+  section: string;
+  text: string;
+}
+export interface ReviewState {
+  required: boolean;
+  reasons: string[];
+  status: string;
+  by: string | null;
+}
+export interface Answer {
+  run_id: string;
+  question: string;
+  route: string;
+  intent: string;
+  status: string;
+  lead: string;
+  claims: { text: string; citations: { id: string; quote: string }[] }[];
+  facts: { fact_id: string; text: string; source: string }[];
+  evidence: Evidence[];
+  recommendation: {
+    rfq_id: string;
+    vessel_id: string;
+    vessel_name: string | null;
+    needed_by: string;
+    needed_by_reason: string;
+    recommended_supplier_id: string | null;
+    options: {
+      supplier_id: string;
+      legal_name: string;
+      status: string;
+      score: string | null;
+      total: string | null;
+      currency: string | null;
+      arrives_by: string | null;
+      checks: { check: string; passed: boolean | null; detail: string }[];
+    }[];
+  } | null;
+  scores: {
+    policy_version: string;
+    suppliers: {
+      supplier_id: string;
+      legal_name: string;
+      rank: number | null;
+      total: string | null;
+      components: { component: string; score: string | null }[];
+    }[];
+  } | null;
+  quotes: { comparison: Comparison } | null;
+  missing: string[];
+  uncertainties: string[];
+  review: ReviewState;
+  written_by: string;
+  diagnostics: {
+    milliseconds: number;
+    steps: { step: string; milliseconds: number }[];
+    model: string;
+    model_calls: number;
+    model_call_limit: number;
+    input_tokens: number;
+    output_tokens: number;
+    estimated_cost_usd: string;
+    stored_answer_used: boolean;
+    tool_calls: { tool: string; outcome: string; milliseconds: number }[];
+    tool_call_limit: number;
+    retrieval: {
+      documents_in_scope: number;
+      semantic_candidates: number;
+      keyword_candidates: number;
+      below_similarity: number;
+      duplicates: number;
+      context_tokens: number;
+    } | null;
+  } | null;
+}
+export interface UsageReport {
+  model: string;
+  mocked: boolean;
+  daily_limit_usd: string;
+  spent_today_usd: string;
+  last_30_days: {
+    purpose: string;
+    model: string;
+    calls: number;
+    failed: number;
+    input_tokens: number;
+    output_tokens: number;
+    estimated_cost_usd: string;
+  }[];
 }

@@ -14,6 +14,10 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
@@ -24,19 +28,35 @@ from app.messaging import Event, Topology, connect, publish  # noqa: E402
 from app.tenancy import TenantContext  # noqa: E402
 from demo_documents import read, sample  # noqa: E402
 
-LONG_RUNNING = {"mongodb", "sqlserver", "rabbitmq", "api", "worker", "web"}
+LONG_RUNNING = {
+    "mongodb",
+    "sqlserver",
+    "rabbitmq",
+    "postgres",
+    "api",
+    "worker",
+    "mcp",
+    "web",
+}
 WEB = "http://127.0.0.1:4200"
 results: list[bool] = []
 
 
 def report(name: str, ok: bool, detail: str = "") -> None:
     results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}{f'  ({detail})' if detail else ''}", flush=True)
+    print(
+        f"{'PASS' if ok else 'FAIL'}  {name}{f'  ({detail})' if detail else ''}",
+        flush=True,
+    )
 
 
 def compose(*args: str) -> str:
     done = subprocess.run(
-        ["docker", "compose", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8"
+        ["docker", "compose", *args],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
     if done.returncode:
         raise RuntimeError(done.stderr.strip()[-400:])
@@ -77,6 +97,22 @@ def call(method: str, path: str, user: str, body: dict | None = None):
 def web_app_loads() -> bool:
     with urllib.request.urlopen(WEB, timeout=5) as response:
         return "<app-root>" in response.read().decode()
+
+
+async def mcp_tools() -> int:
+    """Signs in to the MCP container and calls one tool through the protocol."""
+    token = call("POST", "/mcp-token", "nina.northstar", {})["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    async with (
+        httpx2.AsyncClient(headers=headers) as http,
+        Client(streamable_http_client("http://127.0.0.1:8100/mcp", http_client=http)) as client,
+    ):
+        found = await client.call_tool("supplier_lookup", {"supplier": "SUP-001"})
+        return 0 if found.is_error else len((await client.list_tools()).tools)
+
+
+def ask(question: str) -> dict:
+    return call("POST", "/assistant/questions", "dev.northstar", {"question": question})
 
 
 def save_card() -> int:
@@ -152,18 +188,47 @@ def main() -> int:
     compose("config", "-q")
     report("Compose file is valid", True)
     now = states()
-    report("Services are healthy", all(now.get(s) == "healthy" for s in LONG_RUNNING), str(now))
+    report(
+        "Services are healthy",
+        all(now.get(s) == "healthy" for s in LONG_RUNNING),
+        str(now),
+    )
     report("Bootstrap finished without errors", now.get("bootstrap") == "exited:0")
     report("API can sign in to every store", down() == set())
     report("Worker processes an event", asyncio.run(probe_worker()))
 
     report("Web app loads and reaches the API", web_app_loads() and bool(save_card()))
 
+    report("MCP server offers its eight tools", asyncio.run(mcp_tools()) == 8)
+    seal = "How often is the mechanical seal of the CWP-120 replaced?"
+    found = ask(seal)
+    report(
+        "Assistant answers from a document through the MCP container",
+        any("8,000 hours" in c["text"] for c in found["claims"]),
+        "run scripts/demo-assistant.ps1 first" if not found["claims"] else "",
+    )
+
+    compose("stop", "-t", "5", "postgres", "mcp")
+    index = {f"knowledge:{c}" for c in CLIENTS}
+    report("Search index outage is reported", wait_for(lambda: down() == index, 15))
+    lookup, search = ask("What is the approval status of SUP-001?"), ask(seal)
+    report(
+        "Without index and tools: facts still work, and nothing is invented",
+        (lookup["status"], search["status"], search["claims"]) == ("ANSWERED", "ABSTAINED", []),
+    )
+    compose("start", "postgres", "mcp")
+    recovered = wait_for(lambda: states().get("mcp") == "healthy" and down() == set(), 60)
+    report(
+        "Assistant answers again afterwards",
+        recovered and ask(seal)["status"] == "ANSWERED",
+    )
+
     before = asyncio.run(read_counts())
     compose("stop", "-t", "15", "rabbitmq", "sqlserver")
     expected = {"rabbitmq", *(f"sqlserver:{c}" for c in CLIENTS)}
     report(
-        "Outage is reported, and only for what is down", wait_for(lambda: down() == expected, 15)
+        "Outage is reported, and only for what is down",
+        wait_for(lambda: down() == expected, 15),
     )
     now = states()
     running = all(not now[s].startswith("exited") for s in ("api", "worker"))
@@ -178,7 +243,10 @@ def main() -> int:
     healthy = wait_for(lambda: all(states().get(s) == "healthy" for s in LONG_RUNNING), 60)
     report("All services are healthy again", healthy)
     report("Worker reconnects and processes an event", asyncio.run(probe_worker()))
-    report("The saved card reaches every system afterwards", wait_for(lambda: in_sync(version), 60))
+    report(
+        "The saved card reaches every system afterwards",
+        wait_for(lambda: in_sync(version), 60),
+    )
     scan = read("03-quality-certificate-scan.pdf", sample(3), "SUP-002", "QUALITY_CERTIFICATE")
     found = {f["name"]: f["value"] for f in scan["fields"]}
     ok = (scan["read_by"], found["certificate_number"]) == ("OCR", "FICT-QM-2002")
@@ -190,7 +258,10 @@ def main() -> int:
     pairs = [line.split("=", 1) for line in lines if "=" in line]
     secrets = [v.strip() for k, v in pairs if "PASSWORD" in k or "SECRET" in k]
     logs = compose("logs", "--no-color")
-    report("No secret appears in the container logs", not any(s and s in logs for s in secrets))
+    report(
+        "No secret appears in the container logs",
+        not any(s and s in logs for s in secrets),
+    )
 
     report("No bank or tax reference appears in the container logs", "FICT-" not in logs)
 

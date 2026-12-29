@@ -5,6 +5,7 @@ import { Screen } from './screen';
 import { Accounting } from './screens/accounting';
 import { Approvals } from './screens/approvals';
 import { Assignments } from './screens/assignments';
+import { Assistant } from './screens/assistant';
 import { ContactCard } from './screens/contact-card';
 import { Documents } from './screens/documents';
 import { Duplicates } from './screens/duplicates';
@@ -29,6 +30,7 @@ const VIEWS: {
   client?: true;
 }[] = [
   { id: 'registry', screen: Registry, label: 'Company Registry', roles: CLIENT },
+  { id: 'assistant', screen: Assistant, label: 'Procurement assistant', roles: CLIENT },
   { id: 'register', screen: Register, label: 'Register supplier', roles: ['client_staff'] },
   { id: 'documents', screen: Documents, label: 'Documents', roles: CLIENT },
   { id: 'card', screen: ContactCard, label: 'Contact Card', roles: ['client_staff', 'finance'] },

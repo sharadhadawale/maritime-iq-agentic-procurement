@@ -55,6 +55,8 @@ def test_every_dependency_accepts_the_application_credentials(api):
         "registry:bluewake": "up",
         "sqlserver:northstar": "up",
         "sqlserver:bluewake": "up",
+        "knowledge:northstar": "up",
+        "knowledge:bluewake": "up",
     }
 
 

@@ -24,6 +24,7 @@ may do what, and how to try it.
 | `petra.northstar`, `paul.bluewake` | `po_approver` | Their own |
 | `fay.northstar`, `finn.northstar` | `finance` | Northstar |
 | `gia.bluewake`, `gus.bluewake` | `finance` | BlueWake |
+| `dev.northstar` | `client_staff`, `ai_developer` (sees diagnostics and usage) | Northstar |
 | `joan.jcds` | `jcds_verifier` | Both |
 | `arun.jcds` | `jcds_approver` | Both |
 | `sam.supplier`, `bea.supplier` | `supplier` | SUP-001, SUP-002 |
@@ -57,6 +58,7 @@ All paths start with `/api/v1`. "Client users" means any client role.
 | `POST /documents` | `client_staff` |
 | `POST /documents/{id}/process-again` | `client_staff`, or the reviewer |
 | `POST /documents/{id}/review` | `jcds_verifier`; `po_approver` for commercial documents; not the uploader |
+| `POST /documents/{id}/withdraw` | whoever may review it; needs a reason |
 | `GET /documents/{id}/file` | the same readers; only Finance and the uploader if bank lines were removed |
 | **Duplicates** | |
 | `GET /jcds/duplicates`, `POST /jcds/duplicates/check` | JCDS roles |
@@ -65,6 +67,11 @@ All paths start with `/api/v1`. "Client users" means any client role.
 | `GET /scoring-policy`, `/suppliers/{id}/eligibility-report` | client users |
 | `GET /rfqs/{id}/comparison`, `/rfqs/{id}/evaluations` | client users |
 | `POST /rfqs/{id}/evaluations` | `buyer` |
+| **Assistant** | |
+| `POST /assistant/questions` | client users |
+| `POST /assistant/runs/{id}/review` | `buyer`, `po_approver` |
+| `GET /assistant/usage` | `ai_developer` |
+| `POST /mcp-token` | client users; see the [MCP guide](MCP.md) |
 | **Procurement** | |
 | `GET /rfqs`, `/rfqs/{id}`, `/purchase-orders`, `/purchase-orders/{id}`, `/purchase-transactions` | client users |
 | `POST /rfqs`, `POST /purchase-orders` | `buyer` |
@@ -75,7 +82,7 @@ All paths start with `/api/v1`. "Client users" means any client role.
 | `POST /portal/orders/{client}/{po}/acknowledge` | the order's `supplier` |
 | **Vessels (simulated)** | |
 | `GET /vessels`, `/vessels/{id}/suppliers`, `/vessel-deliveries` | client users |
-| `POST /vessels/{id}/connectivity` | `client_staff` |
+| `POST /vessels/{id}/connectivity`, `PUT /vessels/{id}/departure` | `client_staff` |
 | **Synchronisation** | |
 | `GET /sync/events`, `/sync/receipts`, `/sync/reconciliation` | client users |
 | `POST /sync/events/{source}/{id}/replay`, `POST /sync/reconciliation` | `client_staff` |
@@ -160,6 +167,36 @@ only a name, such as `Environmental management`.
 | `confirmed_duplicate` | A verifier said it is the same company as another supplier |
 | `mandatory_requirement_not_met` | An order cannot go to this supplier for this RFQ |
 
+## The assistant
+
+`POST /assistant/questions` takes one question of 3 to 500 characters:
+
+```json
+{"question": "How often is the mechanical seal of the CWP-120 replaced?"}
+```
+
+The main parts of the answer:
+
+| Field | Meaning |
+|---|---|
+| `route`, `intent` | How it was answered: `DENIED`, `LOOKUP`, `CALCULATION`, `DOCUMENTS` or `AGENT` |
+| `status` | `ANSWERED`, `ABSTAINED` or `DENIED` |
+| `lead`, `claims` | The answer. Each claim has `citations`: `F1` is a fact, `E1` a passage with the exact `quote` |
+| `facts`, `evidence` | The sources, with document, version and page |
+| `recommendation`, `scores`, `quotes`, `history` | Calculated results, when the question needs them |
+| `missing`, `uncertainties` | What is not known or not certain |
+| `review` | Whether a person must look, why, and what they decided |
+| `written_by` | `rules`, `mock` or the model's name |
+| `diagnostics` | Steps, time, tokens, tool calls and search counts, for `ai_developer` only |
+
+Refusing or abstaining is a normal answer with status 200. More than 20 questions a minute
+get 429. Complete answers are in
+[`data/assistant-answers.json`](../data/assistant-answers.json), and a readable version is in
+[Sample answers](SAMPLE-ANSWERS.md).
+
+Confirming an answer (`{"decision": "CONFIRM", "note": ""}`) only records an opinion. It
+creates and approves nothing.
+
 ## Try it in PowerShell
 
 ```powershell
@@ -191,6 +228,11 @@ $query = 'owner_id=SUP-001&kind=COMPLIANCE&filename=insurance.pdf'
 $document = Invoke-RestMethod "$api/documents?$query" -Method Post -Headers $nina -InFile $file -ContentType 'application/octet-stream'
 Start-Sleep 5
 (Invoke-RestMethod "$api/documents/$($document.document_id)" -Headers $nina).fields | Format-Table name, status, value, page
+
+# Ask the assistant.
+$question = @{ question = 'What is the approval status of SUP-001?' } | ConvertTo-Json
+Invoke-RestMethod "$api/assistant/questions" -Method Post -Headers $nina -ContentType 'application/json' -Body $question |
+    Select-Object status, route, lead
 
 # The supplier sees the RFQ.
 $sam = Connect-Demo 'sam.supplier'
@@ -229,6 +271,7 @@ only.
 | `order.issued` | erp | The portal shows the order |
 | `order.acknowledged` | jcds | Procurement marks the order acknowledged |
 | `document.received` | registry | The worker reads the document |
+| `document.evidence_changed` | registry | The worker updates the search index |
 | `foundation.probe` | registry | Health probe used by `validate.ps1` |
 
 Status goes from `PENDING` to `PUBLISHED` to `PROCESSED`. Failures are

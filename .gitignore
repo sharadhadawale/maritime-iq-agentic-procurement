@@ -5,6 +5,9 @@
 *.pem
 *.key
 
+# Embedding model, downloaded by scripts/setup.ps1
+.models/
+
 # OCR data, copied from the backend image for tests on Windows
 .tessdata/
 

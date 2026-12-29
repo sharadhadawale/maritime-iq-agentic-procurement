@@ -185,3 +185,54 @@ sequenceDiagram
     E->>S: Save result, evidence and policy version (cannot be changed)
     E->>B: COMPLETE, HUMAN_REVIEW or EXCLUDED, with reasons
 ```
+
+## 9. Search index
+
+```mermaid
+sequenceDiagram
+    actor R as Reviewer
+    participant A as API
+    participant Reg as Client registry
+    participant W as Worker
+    participant K as PostgreSQL (this client)
+    R->>A: Accept or withdraw a document
+    A->>Reg: New status and event, one transaction
+    Note over A,K: From now on no search returns a withdrawn document,<br/>because each search asks the registry first
+    Reg-->>W: document.evidence_changed
+    W->>Reg: Which documents count as evidence now?
+    W->>K: Which are indexed, and with which hash?
+    W->>K: Add new, replace changed, remove the rest
+    W->>K: Delete stored answers that used a removed document
+    loop Every 30 seconds
+        W->>K: The same comparison, for changes without an event
+    end
+```
+
+## 10. The question about Ocean Star
+
+```mermaid
+sequenceDiagram
+    actor B as Buyer
+    participant A as Assistant (API)
+    participant G as Agent workflow
+    participant T as MCP server
+    participant M as Model gateway
+    B->>A: Which approved supplier can supply a suitable pump?
+    A->>A: Router: a complex question, so the agent
+    A->>G: Question, user, client, budget of 2 model and 4 tool calls
+    G->>T: eligible_supplier_list, supplier_score, quote_lookup
+    T->>T: Check token, role, client and arguments
+    T->>G: Facts from the ERP services
+    G->>T: search_evidence for the bidders
+    T->>G: Passages with document and page
+    G->>G: Mandatory checks, arrival before departure, rank. The result is final
+    G->>M: Question, facts and passages
+    M->>G: Claims with citations
+    G->>G: Compare each quote, number and company with its source
+    opt A claim fails and a model call is left
+        G->>M: The problems, once
+    end
+    G->>A: Checked claims, or an answer by rules, or an abstention
+    A->>B: Options, scores, sources, uncertainties, review needed
+    B->>A: Confirm or reject. Nothing is ordered
+```

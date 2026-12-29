@@ -5,6 +5,7 @@ client. The file, its text and its drafts all stay in that client's own database
 
     RECEIVED -> PROCESSING -> NEEDS_REVIEW -> ACCEPTED or REJECTED
                          |-> FAILED -> RECEIVED, when someone asks to try again
+    ACCEPTED -> WITHDRAWN, when it must no longer be used as evidence
 
 Accepting a draft confirms what the document says. It never changes the registry.
 """
@@ -40,7 +41,7 @@ from app.extraction import (
     find_issues,
 )
 from app.messaging import Event
-from app.model_gateway import MockProvider, ModelProvider
+from app.model_gateway import FieldFinder
 from app.names import reference_key
 from app.outbox import add_audit, add_event, now
 from app.parsing import PARSER_VERSION, Page, Parsed, ParseError, file_type, parse
@@ -114,6 +115,7 @@ class DocumentView(DocumentSummary):
     issues: list[Issue]
     review: Review | None
     can_review: bool
+    can_withdraw: bool
     can_download: bool
 
 
@@ -129,6 +131,13 @@ class DocumentRules(BaseModel):
     file_types: list[str]
     max_upload_mb: int
     max_pages: int
+
+
+class WithdrawIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    expected_version: int
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
 class ReviewIn(BaseModel):
@@ -211,6 +220,7 @@ def _view(r: dict[str, Any], user: Principal) -> DocumentView:
         failure=FAILURES.get(r["failure"], r["failure"]),
         fields=[EvidenceField(document_id=r["_id"], **f) for f in r["fields"]],
         can_review=r["status"] == "NEEDS_REVIEW" and _may_review(user, r),
+        can_withdraw=r["status"] == "ACCEPTED" and _may_review(user, r),
         can_download=_may_download(user, r),
     )
 
@@ -417,9 +427,9 @@ async def _all_issues(
     return issues
 
 
-async def process_document(db: Databases, event: Event, model: ModelProvider | None = None) -> None:
+async def process_document(db: Databases, event: Event, model: FieldFinder) -> None:
     """Reads one document. Safe to repeat: a finished run is never done again."""
-    tenant, model = TenantContext(event.client_id), model or MockProvider()
+    tenant = TenantContext(event.client_id)
     registry = db.registry(tenant)
     current = {
         "_id": event.aggregate_id,
@@ -463,7 +473,7 @@ async def process_document(db: Databases, event: Event, model: ModelProvider | N
             await finish({"status": "FAILED", "failure": exc.code})
             return
         extraction = await extract(tenant.client_id, record["kind"], parsed, model)
-        # P3 will read the pages from here: text, headings, tables, page numbers, versions.
+        # The search index is built from these pages.
         stored = {
             "sha256": record["sha256"],
             "source_version": record["version"],
@@ -666,9 +676,93 @@ async def review_document(
             reason=body.reason,
             corrected=record["review"]["corrected"],
         )
+        if record["status"] == "ACCEPTED":
+            await _tell_index(registry, session, tenant, record)
         return record
 
     return _view(await mongo_transaction(registry, work), user)
+
+
+async def _tell_index(registry, session, tenant: TenantContext, record: dict[str, Any]) -> None:
+    version = record["record_version"]
+    client = tenant.client_id
+    await add_event(registry, session, "document.evidence_changed", client, record["_id"], version)
+
+
+@router.post("/documents/{document_id}/withdraw")
+async def withdraw_document(
+    document_id: str, body: WithdrawIn, user: Reader, tenant: Tenant, db: Db
+) -> DocumentView:
+    """Stops an accepted document from being evidence. The record stays for the audit."""
+    registry = db.registry(tenant)
+    await _load(db, tenant, user, document_id)
+
+    async def work(session):
+        record = await registry.documents.find_one({"_id": document_id}, session=session)
+        if not _may_review(user, record):
+            raise AppError(403, "review_not_allowed", "Another role must withdraw this document.")
+        if record["status"] != "ACCEPTED":
+            raise AppError(409, "invalid_document_state", "Only accepted documents are withdrawn.")
+        if record["record_version"] != body.expected_version:
+            raise AppError(409, "version_conflict", "Someone else changed this. Reload it first.")
+        record |= {"status": "WITHDRAWN", "record_version": record["record_version"] + 1}
+        await registry.documents.replace_one({"_id": document_id}, record, session=session)
+        await add_audit(
+            registry,
+            session,
+            user.user_id,
+            "DOCUMENT_WITHDRAWN",
+            document_id,
+            reason=body.reason,
+        )
+        await _tell_index(registry, session, tenant, record)
+        return record
+
+    return _view(await mongo_transaction(registry, work), user)
+
+
+async def readable_documents(
+    db: Databases,
+    tenant: TenantContext,
+    supplier_ids: list[str] | None = None,
+    kinds: list[str] | None = None,
+    rfq_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """What counts as evidence now: accepted, not replaced, and of a supplier this client has.
+
+    With `rfq_id`, documents that belong to another RFQ are left out.
+    """
+    registry = db.registry(tenant)
+    chosen = {"_id": {"$in": supplier_ids}} if supplier_ids is not None else {}
+    names = {
+        s["_id"]: s["legal_name"] async for s in registry.suppliers.find(chosen, {"legal_name": 1})
+    }
+    owners = {s: s for s in names}
+    approved = {"supplier_id": {"$in": sorted(names)}, "status": "APPROVED"}
+    async for r in registry.registration_requests.find(approved, {"supplier_id": 1}):
+        owners[r["_id"]] = r["supplier_id"]
+    query: dict[str, Any] = {
+        "owner_id": {"$in": sorted(owners)},
+        "status": "ACCEPTED",
+        "superseded_by": None,
+    }
+    if kinds is not None:
+        query["kind"] = {"$in": kinds}
+    if rfq_id:
+        query["rfq_id"] = {"$in": [None, rfq_id]}
+    found = []
+    async for d in registry.documents.find(query).sort("_id", 1):
+        supplier_id = owners[d["owner_id"]]
+        values = {f["name"]: f["value"] for f in d.get("fields") or []}
+        found.append(
+            d
+            | {
+                "supplier_id": supplier_id,
+                "legal_name": names[supplier_id],
+                "product": values.get("product"),
+            }
+        )
+    return found
 
 
 async def accepted_documents(

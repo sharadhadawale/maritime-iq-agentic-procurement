@@ -432,6 +432,10 @@ async def scoring_policy(_: ClientUser, request: Request) -> Policy:
 
 @router.get("/rfqs/{rfq_id}/comparison")
 async def compare_quotations(rfq_id: str, _: ClientUser, tenant: Tenant, db: Db) -> ComparisonTable:
+    return await comparison(db, tenant, rfq_id)
+
+
+async def comparison(db: Databases, tenant: TenantContext, rfq_id: str) -> ComparisonTable:
     """Quotations side by side, with the page each value came from. No scores."""
     rfq = await db.sql_transaction(tenant, lambda sql: _read_rfq(sql, rfq_id))
     documents = {s: await accepted_documents(db, tenant, s) for s in rfq["invited"]}

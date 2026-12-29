@@ -118,6 +118,9 @@ const GOOD = [
   'COMPLETE',
   'DIFFERENT_COMPANIES',
   'PASSED',
+  'SUITABLE',
+  'ANSWERED',
+  'CONFIRMED',
 ];
 const BAD = [
   'REJECTED',
@@ -131,6 +134,8 @@ const BAD = [
   'SAME_COMPANY',
   'CONFLICT',
   'INVALID',
+  'UNSUITABLE',
+  'DENIED',
 ];
 const WAITING = [
   'SUBMITTED',
@@ -151,6 +156,7 @@ const WAITING = [
   'AMBIGUOUS',
   'POTENTIAL_DUPLICATE',
   'NOT_PROVEN',
+  'ABSTAINED',
 ];
 
 export function words(value: string): string {

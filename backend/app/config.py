@@ -1,5 +1,6 @@
 """Settings, read from environment variables or the repository's .env file."""
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -22,6 +23,8 @@ class _Base(BaseSettings):
     sqlserver_port: int = 1433
     # Local containers use a self-signed certificate. Keep this off elsewhere.
     sqlserver_trust_certificate: bool = False
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = 5432
 
     # Tests use "test_" to get their own databases beside the demo ones.
     database_prefix: str = Field(default="", pattern=r"^([a-z]+_)?$")
@@ -32,12 +35,17 @@ class _Base(BaseSettings):
     registry_bluewake_password: SecretStr
     sql_northstar_password: SecretStr
     sql_bluewake_password: SecretStr
+    knowledge_northstar_password: SecretStr
+    knowledge_bluewake_password: SecretStr
 
     def registry_password(self, client_id: str) -> str:
         return getattr(self, f"registry_{client_id}_password").get_secret_value()
 
     def sql_password(self, client_id: str) -> str:
         return getattr(self, f"sql_{client_id}_password").get_secret_value()
+
+    def knowledge_password(self, client_id: str) -> str:
+        return getattr(self, f"knowledge_{client_id}_password").get_secret_value()
 
 
 class DuplicateLimits(BaseSettings):
@@ -76,7 +84,7 @@ class Settings(_Base, DuplicateLimits):
     worker_heartbeat_file: Path | None = None
 
     health_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
-    # The model only fills gaps that the rules leave. "mock" never fills any.
+    # "mock" is offline and free. "claude" calls the Claude API and costs money.
     model_provider: Literal["mock", "claude"] = "mock"
     model_name: str = "claude-opus-5-6"
     model_timeout_seconds: float = Field(default=60, gt=0, le=300)
@@ -84,6 +92,35 @@ class Settings(_Base, DuplicateLimits):
         default=SecretStr(""),
         validation_alias=AliasChoices("anthropic_api_key", "ANTHROPIC_API_KEY"),
     )
+
+    # Limits for every call through the model gateway.
+    model_effort: Literal["low", "medium", "high"] = "low"
+    model_max_input_tokens: int = Field(default=16_000, ge=500, le=200_000)
+    model_max_output_tokens: int = Field(default=8_000, ge=500, le=32_000)
+    # US dollars per million tokens, used for the cost estimate and the daily limit.
+    model_input_price: Decimal = Field(default=Decimal(4), ge=0)
+    model_output_price: Decimal = Field(default=Decimal(20), ge=0)
+    model_daily_limit_usd: Decimal = Field(default=Decimal(2), ge=0)
+
+    # The upper bounds are part of the design. Settings can only lower them.
+    agent_max_model_calls: int = Field(default=2, ge=0, le=2)
+    agent_max_tool_calls: int = Field(default=4, ge=1, le=4)
+    agent_timeout_seconds: float = Field(default=120, gt=0, le=300)
+    questions_per_minute: int = Field(default=20, ge=1, le=1000)
+    tool_calls_per_minute: int = Field(default=60, ge=1, le=1000)
+
+    mcp_url: str = "http://127.0.0.1:8100/mcp"
+    mcp_allowed_hosts: tuple[str, ...] = ("127.0.0.1:8100", "localhost:8100", "mcp:8100")
+
+    # Retrieval. docs/RETRIEVAL-EVALUATION.md has the measurements behind these values.
+    models_dir: Path = REPO_ROOT / ".models"
+    chunk_tokens: int = Field(default=300, ge=50, le=2000)
+    chunk_overlap_tokens: int = Field(default=50, ge=0, le=500)
+    candidates_per_method: int = Field(default=10, ge=1, le=50)
+    evidence_limit: int = Field(default=5, ge=1, le=20)
+    minimum_similarity: float = Field(default=0.55, ge=0, le=1)
+    context_token_budget: int = Field(default=3_000, ge=200, le=20_000)
+    index_sweep_seconds: float = Field(default=30, gt=0, le=3600)
 
     max_upload_mb: int = Field(default=10, ge=1, le=12)
     max_pages: int = Field(default=40, ge=1, le=200)
@@ -106,6 +143,9 @@ class AdminSettings(_Base):
     )
     sqlserver_password: SecretStr = Field(
         validation_alias=AliasChoices("sqlserver_password", "ERP_SQLSERVER_PASSWORD")
+    )
+    postgres_password: SecretStr = Field(
+        validation_alias=AliasChoices("postgres_password", "ERP_POSTGRES_PASSWORD")
     )
 
 

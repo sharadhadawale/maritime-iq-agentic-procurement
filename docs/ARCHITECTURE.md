@@ -15,11 +15,14 @@ Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
 | [Multi-tenant databases](diagrams/06-multi-tenant-databases.svg) | Databases and their accounts |
 | [Events](diagrams/07-event-driven-integration.svg) | Outbox, retry, dead-letter, duplicates |
 | [Supplier identity](diagrams/08-supplier-identity-mapping.svg) | Shared ID and local keys |
-| [AI decision router](diagrams/09-ai-decision-router.svg) | Design only; built in P3 |
+| [Decision router](diagrams/09-ai-decision-router.svg) | How each question finds its cheapest reliable answer |
 | [Roadmap](diagrams/10-roadmap.svg) | P0 to P5 |
 | [Document intelligence](diagrams/11-document-intelligence.svg) | Input, process and output of an uploaded file |
 | [Supplier scoring](diagrams/12-supplier-scoring.svg) | Input, process and output of an evaluation |
 | [Duplicate detection](diagrams/13-duplicate-detection.svg) | Input, process and output of a comparison |
+| [Hybrid retrieval](diagrams/14-hybrid-retrieval.svg) | Input, process and output of a search |
+| [Procurement agent](diagrams/15-procurement-agent.svg) | Input, process and output of the one agent |
+| [Assistant modules](diagrams/16-assistant-modules.svg) | Low-level design of P3 |
 
 ## Three layers
 
@@ -47,6 +50,9 @@ synchronisation are rules or services, not agents.
 | Uploaded file, its text and draft fields | Client registry (MongoDB) | None |
 | Duplicate questions and answers | JCDS | None |
 | Delivery records, saved evaluations | Procurement schema (SQL Server) | None |
+| Planned departure of a vessel | Client registry (MongoDB) | None |
+| Search index, stored model answers | None: a copy that can be rebuilt | One PostgreSQL database per client |
+| Questions asked, reviews of answers, model usage, tool calls | Client registry (MongoDB) | None |
 
 `supplier_master.jcds_supplier_id` is the unique link to MongoDB, and
 `supplier_key` is the SQL key that other SQL tables use. No foreign key crosses
@@ -110,9 +116,11 @@ stateDiagram-v2
     NEEDS_REVIEW --> RECEIVED: read again
     NEEDS_REVIEW --> ACCEPTED: reviewer
     NEEDS_REVIEW --> REJECTED: reviewer
+    ACCEPTED --> WITHDRAWN: reviewer, with a reason
 ```
 
-A new version replaces the old one only when it is accepted.
+A new version replaces the old one only when it is accepted. A replaced or withdrawn
+document stops counting as evidence at once.
 
 ## P2: documents, duplicates and scoring
 
@@ -153,7 +161,7 @@ extraction schema version and processing settings (parser, OCR resolution, kind
 of document and model). It is stored in the client's own database, and access is
 checked again before a stored result is used. Expiry and registry checks are never
 taken from the cache. The same records keep the pages, headings, tables and
-versions for P3.
+versions for the search index.
 
 **Duplicates.** The same registration or tax number is an exact match. A similar
 name is a potential duplicate, with the limits in `ERP_DUPLICATE_NAME_THRESHOLD`
@@ -161,6 +169,82 @@ name is a potential duplicate, with the limits in `ERP_DUPLICATE_NAME_THRESHOLD`
 verifier's answer.
 
 **Scoring.** See the [scoring policy](SCORING-POLICY.md).
+
+## P3: search, tools and the assistant
+
+There is one agent, the **Maritime Procurement Intelligence Agent**. It reads and
+explains. Everything it depends on also works without a language model.
+
+**Router.** Fixed rules in `routing.py` choose the route. The first that fits wins:
+
+| Order | Route | Example | Answered by | Model calls |
+|---|---|---|---|---|
+| 1 | Denied | "Approve SUP-004", "What is the IBAN of…" | A fixed text | 0 |
+| 2 | Lookup | "What is the approval status of SUP-001?" | ERP services | 0 |
+| 3 | Calculation | "Rank the suppliers for RFQ-00001" | Scoring rules | 0 |
+| 4 | Documents | "How often is the seal replaced?" | One search, then the agent's checks | up to 1 |
+| 5 | Agent | "Which approved supplier can…" | The whole workflow | up to 2 |
+
+Rule 1 only gives a clear early answer. What protects the data is that no tool can
+write and that each tool checks the caller.
+
+**Index.** When a document is accepted, replaced or withdrawn, an event tells the worker
+to compare the index with the live records and change only what differs. A sweep every 30
+seconds finds what no event announces, such as a supplier the client no longer has. A
+hash of the text, settings and model decides whether anything must be done, so a repeated
+event changes nothing, and equal text is embedded once. Bank lines were removed in P2.
+Names, emails and telephone numbers of contacts are removed as well.
+
+**Passages.** A passage has up to 300 tokens and never crosses a page, so its page
+reference is exact. Short sections share one; a long section is cut where its subject
+changes, with an overlap of up to 50 tokens. Table rows become "label: value" lines. Each
+passage keeps its document, version, supplier, client, page and section. The settings come
+from the [retrieval evaluation](RETRIEVAL-EVALUATION.md).
+
+**Search.** The live records give the list of documents that the caller may read now, and
+that list is part of the search query. A withdrawn document is therefore never a
+candidate, even before the worker has removed it. Results by meaning and by words are
+joined by reciprocal rank fusion, then filtered by similarity, repeats and a token budget.
+
+**Tools.** Eight read-only tools, described in the [MCP guide](MCP.md). Simple facts call
+them directly. The agent calls the same code through the real MCP server, with a
+short-lived token of the user who asked.
+
+**Workflow.** Authorize → classify intent → select tools → retrieve evidence → check
+completeness → write → check claims → finish or abstain. LangGraph runs it with a step
+limit and stores nothing. The only way back is one repair of a rejected answer.
+
+| Limit for one question | Value | Where it is enforced |
+|---|---|---|
+| Model calls, retries included | 2 (1 for document questions) | `Budget`; the settings refuse more |
+| Tool calls | 4 (1 for document questions) | `Budget`; the settings refuse more |
+| Input, output | 16,000 and 8,000 tokens | Gateway |
+| Time | 120 s | Around the whole workflow |
+| Cost for each client and day | 2 USD, estimated | Gateway, before each paid call |
+| Questions, tool calls for each user | 20 and 60 a minute | API and tools |
+
+**Recommendation.** `facts.py` decides it before any model is asked: mandatory checks,
+budget, comparable price and arrival before the departure, then the existing rank. A
+supplier with an unknown condition is marked for review and never recommended.
+
+**Checks of an answer.** Each claim must cite a fact or a passage. A quote must be in the
+passage word for word, and every number and company in the claim must be in its source. A
+different recommendation than the calculated one discards the whole answer. What fails is
+sent back once, if a call is left, and is then removed. If nothing is left, or the model
+is not available, fixed rules write the answer from the same facts.
+
+**Untrusted text.** Sentences that address a language model are removed from passages and
+reported. That is only a filter for noise. The real protection is that the model has no
+tools of its own, that code chooses and limits the calls, and that the result is checked
+by plain comparison.
+
+**Stored answers.** The key is a hash of the client, model, prompt version and everything
+the model would see. A changed fact, passage or document version gives another key. An
+answer is deleted with any document it cites, and after 7 days.
+
+**Model gateway.** The default is a mock: the same rules that write the fallback answer.
+With `claude`, the gateway sends the question, the facts and the passages, in one fixed
+answer format, and records tokens and estimated cost for each client.
 
 ## Low-level design
 
@@ -182,6 +266,13 @@ verifier's answer.
 | `duplicates.py`, `names.py` | Supplier names and identifiers | Normalise, compare, record the answer | Question for a verifier |
 | `evaluation.py` | RFQ, accepted documents, delivery records | Eligibility, comparison, save | Report, table, evaluation |
 | `scoring.py` | Evidence and policy | Five formulas | Component scores and total |
+| `indexing.py`, `chunking.py`, `embeddings.py` | Accepted documents | Compare, cut, embed | Search index of one client |
+| `retrieval.py` | Query, client, filters | Two searches, fusion, limits | Passages with document and page, diagnostics |
+| `tools.py`, `mcp_server.py` | Tool name, arguments, token | Validate, authorize, limit, record | Typed read-only results |
+| `routing.py` | Question, the client's own names | Ordered rules | Route, intent, IDs |
+| `facts.py` | Tool results | Statements, mandatory conditions, conflicts | Facts, recommendation |
+| `agent.py` | Question, route, budget | The bounded workflow | Checked claims, or an abstention |
+| `assistant.py` | Question, reviewer's decision | Route, answer, record | Answer, review, usage |
 
 Shared parts: `security.py`, `tenancy.py`, `databases.py`, `outbox.py`,
 `messaging.py`, `errors.py`, `observability.py`, `health.py`. `bootstrap.py`,
@@ -240,3 +331,14 @@ a guide, and the buyer may choose any valid quotation.
     decides. A default value would hide that.
 18. **PyMuPDF reads files.** It is licensed under AGPL 3.0 or a commercial licence.
     Closed-source use of this project would need the commercial one.
+19. **The agent uses the MCP server over the network, simple facts do not.** One path
+    proves the protocol with every complex question. The other keeps exact facts fast and
+    working when the tool server is down.
+20. **The index holds no permissions.** Access comes from the live records in each search,
+    so ending it needs no change to the index.
+21. **One PostgreSQL database and account per client**, as in the other stores.
+22. **A local embedding model.** `BAAI/bge-small-en-v1.5` runs on the CPU and is part of
+    the image, so no document text leaves the computer to be indexed.
+23. **Code decides, the model words.** The model never chooses a supplier, and its answer
+    cannot change one.
+24. **Reranking is left out**, because it did not find more in the evaluation.

@@ -23,8 +23,8 @@ def finance_verified(client_id: str, supplier_id: str) -> bool:
 
 
 def test_dataset_has_the_required_size():
-    assert len(DATA["vessels"]) == 4
-    assert Counter(v["client_id"] for v in DATA["vessels"]) == {"northstar": 2, "bluewake": 2}
+    assert len(DATA["vessels"]) == 5
+    assert Counter(v["client_id"] for v in DATA["vessels"]) == {"northstar": 3, "bluewake": 2}
     assert len(DATA["suppliers"]) == 10
     assert len(DATA["purchase_transactions"]) == 100
     assert len(DATA["delivery_records"]) == 100

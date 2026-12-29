@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 import mssql_python
+import psycopg
+from psycopg.rows import dict_row
 from pymongo import AsyncMongoClient
 from pymongo.asynchronous.client_session import AsyncClientSession
 from pymongo.asynchronous.database import AsyncDatabase
@@ -36,6 +38,18 @@ def tenant_sql_connect(settings: _Base, tenant: TenantContext, timeout: int):
         prefix + tenant.sql_user,
         settings.sql_password(tenant.client_id),
         timeout=timeout,
+    )
+
+
+def postgres_connect(settings: _Base, database: str, user: str, password: str, **kwargs):
+    return psycopg.connect(
+        host=settings.postgres_host,
+        port=settings.postgres_port,
+        dbname=database,
+        user=user,
+        password=password,
+        row_factory=dict_row,
+        **kwargs,
     )
 
 
@@ -118,6 +132,28 @@ class Databases:
         self, tenant: TenantContext, query: str, params: tuple = ()
     ) -> list[dict[str, Any]]:
         return await self.sql_transaction(tenant, lambda sql: sql.rows(query, *params))
+
+    async def knowledge[T](
+        self, tenant: TenantContext, work: Callable[[psycopg.Connection], T]
+    ) -> T:
+        """Runs `work` in one transaction in the tenant's own PostgreSQL database.
+
+        In a thread, because the driver's async mode does not run on Windows' default loop.
+        """
+        prefix = self.settings.database_prefix
+
+        def run() -> T:
+            with postgres_connect(
+                self.settings,
+                prefix + tenant.knowledge_database,
+                prefix + tenant.knowledge_user,
+                self.settings.knowledge_password(tenant.client_id),
+                connect_timeout=max(2, round(self.settings.health_timeout_seconds)),
+                options="-c statement_timeout=15000",
+            ) as connection:
+                return work(connection)
+
+        return await asyncio.to_thread(run)
 
     async def close(self) -> None:
         for client in self._mongo.values():

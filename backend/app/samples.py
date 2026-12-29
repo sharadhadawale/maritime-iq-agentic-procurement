@@ -359,6 +359,9 @@ def render(blocks: list[Block], scanned: bool = False) -> bytes:
         elif style == "text":
             page.insert_text((72, y), content, fontsize=11)
             y += 22
+        elif style == "prose":  # A dense page, as in a manual.
+            page.insert_text((72, y), content, fontsize=9)
+            y += 12
         elif style == "pairs":
             for label, value in content.items():
                 page.insert_text((72, y), f"{label}: {value}", fontsize=11)

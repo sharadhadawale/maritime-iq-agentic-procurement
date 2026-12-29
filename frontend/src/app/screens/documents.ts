@@ -221,6 +221,15 @@ import { Messages, Screen, Status, words } from '../screen';
             <button type="button" [disabled]="busy()" (click)="again(d)">Read again</button>
           }
         </div>
+        @if (d.can_withdraw) {
+          <form (submit)="withdraw($event, d)">
+            <label for="withdraw_reason">
+              Withdraw it, so that it no longer counts as evidence. Reason
+            </label>
+            <input id="withdraw_reason" name="reason" required minlength="3" maxlength="500" />
+            <div class="actions"><button [disabled]="busy()">Withdraw</button></div>
+          </form>
+        }
       </section>
     }
   `,
@@ -267,7 +276,7 @@ export class Documents extends Screen {
   );
   protected readonly shown = computed(() =>
     (this.documents() ?? []).filter(
-      (d) => !this.onlyOpen() || !['ACCEPTED', 'REJECTED'].includes(d.status),
+      (d) => !this.onlyOpen() || !['ACCEPTED', 'REJECTED', 'WITHDRAWN'].includes(d.status),
     ),
   );
   /** All pages, or only the one that holds the chosen field, with its line marked. */
@@ -360,6 +369,13 @@ export class Documents extends Screen {
       },
       `${d.filename} was ${decision === 'ACCEPT' ? 'accepted' : 'rejected'}.`,
     );
+  }
+
+  protected withdraw(event: Event, d: DocumentDetail): void {
+    const { reason } = this.read(event);
+    const body = { expected_version: d.record_version, reason };
+    const done = `${d.filename} no longer counts as evidence.`;
+    this.act('POST', `/documents/${d.document_id}/withdraw`, body, done);
   }
 
   protected again(d: DocumentDetail): void {

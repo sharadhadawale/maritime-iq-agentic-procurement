@@ -14,7 +14,7 @@ from typing import Any, Literal, NamedTuple
 from pydantic import BaseModel
 
 from app.demo_data import CURRENCIES, DELIVERY_TERMS, UNITS
-from app.model_gateway import FieldRequest, ModelError, ModelProvider
+from app.model_gateway import FieldFinder, FieldRequest, ModelError
 from app.names import normalise_name, reference_key
 from app.parsing import REMOVED, Page, Parsed, remove_bank_details
 
@@ -496,7 +496,7 @@ def _located(text: str, page: Page) -> str | None:
     return next((line for line in page.text.splitlines() if wanted in line), wanted)
 
 
-async def extract(client_id: str, kind: str, parsed: Parsed, provider: ModelProvider) -> Extraction:
+async def extract(client_id: str, kind: str, parsed: Parsed, provider: FieldFinder) -> Extraction:
     fields = extract_by_rules(kind, parsed.pages)
     # Only gaps, only permitted fields, and never a document that contains prices.
     gaps = [

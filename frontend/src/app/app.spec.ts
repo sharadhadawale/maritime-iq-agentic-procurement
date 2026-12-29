@@ -170,6 +170,7 @@ describe('App', () => {
     await answer('/registration-requests', []);
     expect(menu()).toEqual([
       'Company Registry',
+      'Procurement assistant',
       'Documents',
       'Contact Card',
       'Accounting',
@@ -384,6 +385,7 @@ describe('App', () => {
     issues: [{ code: 'INCOMPLETE', field: 'country', message: 'Not stated.' }],
     review: null,
     can_review: true,
+    can_withdraw: false,
     can_download: false,
   };
 
@@ -461,5 +463,111 @@ describe('App', () => {
     expect(page.textContent).toContain('Excluded');
     await press('Cheap Co');
     expect(page.textContent).toContain('Pressure: Not met.');
+  });
+
+  // --- P3: the assistant
+
+  const ANSWER = {
+    run_id: 'RUN-1',
+    question: 'Which pump?',
+    route: 'AGENT',
+    intent: 'RECOMMENDATION',
+    status: 'ANSWERED',
+    lead: 'Any Co passes every check.',
+    claims: [
+      { text: 'It gives 16 bar.', citations: [{ id: 'E1', quote: 'Pressure: 16 bar' }] },
+      { text: 'It has 90 points.', citations: [{ id: 'F1', quote: '' }] },
+    ],
+    facts: [{ fact_id: 'F1', text: 'Any Co has 90 points.', source: 'Scores' }],
+    evidence: [
+      {
+        evidence_id: 'E1',
+        document_id: 'DOC-1',
+        filename: 'pump.pdf',
+        kind_label: 'Manual',
+        supplier_id: 'SUP-001',
+        legal_name: 'Any Co',
+        product: null,
+        source_version: 1,
+        page: 3,
+        section: 'Data',
+        text: '<b>Data</b>\nPressure: 16 bar\nEnd',
+      },
+    ],
+    recommendation: null,
+    scores: null,
+    quotes: null,
+    missing: ['No insurance certificate.'],
+    uncertainties: ['Delivery is a promise.'],
+    review: { required: true, reasons: ['A person must decide.'], status: 'PENDING', by: null },
+    written_by: 'mock',
+    diagnostics: null,
+  };
+
+  it('answers a question with sources, and records what a person decides', async () => {
+    flushHealth();
+    await signIn('nina', [NORTHSTAR], ['client_staff', 'buyer']);
+    await openAs(NORTHSTAR);
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    await press('Procurement assistant');
+    http.expectNone('/api/v1/assistant/usage');
+    await submit({ question: 'Which pump?' });
+    const asked = http.expectOne('/api/v1/assistant/questions');
+    expect(asked.request.body).toEqual({ question: 'Which pump?' });
+    asked.flush(ANSWER);
+    await fixture.whenStable();
+    const main = page.querySelector('main')!;
+    expect(main.textContent).toContain('offline demo model');
+    expect(main.textContent).toContain('No insurance certificate.');
+    expect(main.textContent).not.toContain('Diagnostics');
+    // The first quoted passage is open, and its text is never treated as HTML.
+    expect(page.querySelector('mark')?.textContent).toBe('Pressure: 16 bar');
+    expect(page.querySelector('pre.source')?.textContent).toContain('<b>Data</b>');
+    expect(page.querySelector('pre.source b')).toBeNull();
+    await press('[F1]');
+    expect(page.querySelector('li.chosen')?.textContent).toContain('90 points');
+    await press('Confirm this answer');
+    const decided = http.expectOne('/api/v1/assistant/runs/RUN-1/review');
+    expect(decided.request.body).toEqual({ decision: 'CONFIRM' });
+    decided.flush({ ...ANSWER.review, status: 'CONFIRMED', by: 'nina' });
+    await fixture.whenStable();
+    expect(main.textContent).toContain('Confirmed by nina');
+  });
+
+  it('shows usage and diagnostics to a developer only', async () => {
+    flushHealth();
+    await signIn('nina', [NORTHSTAR], ['client_staff', 'ai_developer']);
+    await openAs(NORTHSTAR);
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    await press('Procurement assistant');
+    await answer('/assistant/usage', {
+      model: 'mock',
+      mocked: true,
+      daily_limit_usd: '2',
+      spent_today_usd: '0',
+      last_30_days: [],
+    });
+    expect(page.textContent).toContain('Nothing is sent or paid');
+  });
+
+  it('withdraws an accepted document with a reason', async () => {
+    const accepted = { ...DRAFT, status: 'ACCEPTED', can_review: false, can_withdraw: true };
+    flushHealth();
+    await signIn('joan', [NORTHSTAR], ['jcds_verifier']);
+    await openAs(NORTHSTAR);
+    http.match(() => true).forEach((r) => !r.cancelled && r.flush([]));
+    await press('Document review');
+    await answer('/document-rules', RULES);
+    await answer('/documents', [accepted]);
+    await press('form.pdf');
+    await answer('/documents/DOC-1', accepted);
+    await answer('/documents/DOC-1/pages', []);
+    const form = page.querySelector<HTMLInputElement>('#withdraw_reason')!;
+    form.value = 'Recalled';
+    form.form!.dispatchEvent(new Event('submit', { cancelable: true }));
+    const sent = http.expectOne('/api/v1/documents/DOC-1/withdraw').request;
+    expect(sent.body).toEqual({ expected_version: 2, reason: 'Recalled' });
   });
 });

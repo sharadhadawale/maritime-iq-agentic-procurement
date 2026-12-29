@@ -9,13 +9,13 @@ from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
-from conftest import TESSDATA, make_settings
+from conftest import TESSDATA, make_settings, offline_model
 
 from app import extraction
 from app.config import REPO_ROOT, Settings
 from app.duplicates import compare, pair_id
 from app.extraction import Unreadable, extract, find_issues, read_amount, read_date
-from app.model_gateway import ClaudeProvider, FieldAnswer, FieldRequest, MockProvider, ModelError
+from app.model_gateway import ClaudeProvider, FieldAnswer, FieldRequest, ModelError, ModelGateway
 from app.names import normalise_name
 from app.parsing import REMOVED, Page, Parsed, ParseError, file_type, parse, remove_bank_details
 from app.samples import build_samples, certificate, render
@@ -55,7 +55,7 @@ def parsed():
 
 
 def fields_of(kind, document, provider=None):
-    result = asyncio.run(extract("northstar", kind, document, provider or MockProvider()))
+    result = asyncio.run(extract("northstar", kind, document, provider or offline_model()))
     return {f.name: f for f in result.fields}
 
 
@@ -349,9 +349,10 @@ class FakeClaude:
             model_provider="claude", anthropic_api_key="not-a-key", model_timeout_seconds=5
         )
         provider = ClaudeProvider(settings, base_url=f"http://127.0.0.1:{port}")
+        gateway = ModelGateway(provider, settings)
         request = FieldRequest(client_id="northstar", fields={"country": "x"}, pages={1: "Japan"})
         try:
-            return asyncio.run(provider.find_fields(request))
+            return asyncio.run(gateway.find_fields(request))
         finally:
             if not close:
                 self.stop()

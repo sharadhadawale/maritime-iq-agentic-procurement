@@ -20,6 +20,8 @@ JCDS_ROLES = ("jcds_verifier", "jcds_approver")
 
 USERS = {
     "nina.northstar": DemoUser("Nina North", ("client_staff", "buyer"), ("northstar",)),
+    # Also sees how an answer was made: steps, calls, tokens and cost.
+    "dev.northstar": DemoUser("Dana Developer", ("client_staff", "ai_developer"), ("northstar",)),
     "petra.northstar": DemoUser("Petra Purchase", ("po_approver",), ("northstar",)),
     "fay.northstar": DemoUser("Fay Finance", ("finance",), ("northstar",)),
     "finn.northstar": DemoUser("Finn Finance", ("finance",), ("northstar",)),

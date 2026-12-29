@@ -15,12 +15,12 @@ from aio_pika.abc import AbstractIncomingMessage
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
-from app import documents, portal, projections, registration, vessels
+from app import documents, indexing, portal, projections, registration, vessels
 from app.config import Settings, get_settings
 from app.databases import Databases
 from app.demo_data import CLIENTS
 from app.messaging import Event, Topology, connect, declare, publish
-from app.model_gateway import ModelProvider, build_model_provider
+from app.model_gateway import FieldFinder, build_gateway
 from app.observability import configure_logging, correlation_id
 from app.outbox import mark, pending_events
 from app.tenancy import TenantContext
@@ -56,6 +56,7 @@ HANDLERS: dict[tuple[str, str], Callable[[Databases, Event], Awaitable[None]]] =
     ("jcds", "supplier.profile_changed"): projections.receive_profile,
     ("registry", "contact_card.saved"): projections.sync_contact_card,
     ("registry", "vessel.sync_requested"): vessels.plan_deliveries,
+    ("registry", "document.evidence_changed"): indexing.document_changed,
     ("erp", "rfq.published"): portal.publish_rfq,
     ("erp", "order.issued"): portal.publish_order,
     ("jcds", "quotation.submitted"): portal.receive_quotation,
@@ -63,8 +64,8 @@ HANDLERS: dict[tuple[str, str], Callable[[Databases, Event], Awaitable[None]]] =
 }
 
 
-def business_handler(databases: Databases, model: ModelProvider | None = None) -> Handler:
-    model = model or build_model_provider(databases.settings)
+def business_handler(databases: Databases, model: FieldFinder | None = None) -> Handler:
+    model = model or build_gateway(databases.settings, databases)
 
     async def handle(event: Event) -> None:
         if event.client_id not in CLIENTS:
@@ -114,6 +115,7 @@ class SyncWorker:
                     self._repeat(stop, poll, lambda: self._publish_pending(exchange)),
                     self._repeat(stop, poll, self._deliver_to_vessels),
                     self._repeat(stop, 60, lambda: registration.notify_expired(self._databases)),
+                    self._repeat(stop, self._settings.index_sweep_seconds, self._sweep_index),
                 ]
             await asyncio.gather(self._repeat(stop, 2, lambda: self._beat(connection)), *loops)
 
@@ -145,6 +147,10 @@ class SyncWorker:
     async def _deliver_to_vessels(self) -> None:
         for tenant in map(TenantContext, CLIENTS):
             await vessels.deliver_due(self._databases, tenant)
+
+    async def _sweep_index(self) -> None:
+        for tenant in map(TenantContext, CLIENTS):
+            await indexing.sweep(self._databases, tenant)
 
     async def _track(self, event: Event, status: str, attempt: int, error: str | None) -> None:
         if self._databases and event.client_id in CLIENTS:

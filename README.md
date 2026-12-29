@@ -2,20 +2,22 @@
 
 A portfolio project: supplier onboarding, compliance and procurement for
 maritime shipping companies. A conventional ERP core works on its own, and one
-bounded AI agent is added later. All companies, people and data are fictional.
+bounded AI agent explains what it holds. All companies, people and data are fictional.
 
 ![Master architecture](docs/diagrams/00-master-architecture.svg)
 
-**Current phase: P2, supplier documents and scoring.** On top of the P1 core, from
-registration to an acknowledged purchase order, the ERP now reads supplier
-documents, asks a person to check them, finds possible duplicate suppliers and
-scores eligible quotations by fixed rules. No language model is needed. The vessel
-link and delivery history are synthetic, and no payments are made.
+**Current phase: P3, the procurement assistant.** Ask "Which approved supplier can supply
+a suitable marine water pump for Ocean Star before departure?" and get the calculated
+options, with the document and page behind each statement. It combines hybrid search over
+accepted documents, eight read-only tools on an MCP server, and one agent with a fixed
+budget. Rules decide who is eligible and best; a model may only word the answer. By
+default the model is an offline mock, so nothing is paid or sent. The vessel link and
+delivery history are synthetic.
 
 ## Requirements
 
 Windows PowerShell, Python 3.13, Node.js 24.15 or later, and Docker Desktop with
-about 6 GB of memory available to it.
+about 8 GB of memory available to it.
 
 ## Run it
 
@@ -27,12 +29,14 @@ Set-ExecutionPolicy -Scope Process Bypass
 docker compose up -d --build --wait
 .\scripts\demo.ps1             # registration to acknowledged order
 .\scripts\demo-documents.ps1   # documents, duplicates and scores
+.\scripts\demo-assistant.ps1   # the assistant, with sources, refusals and MCP
 ```
 
 Then open <http://localhost:4200>. API documentation is at
 <http://localhost:8000/docs>.
 
-`setup.ps1` creates `.env` with random passwords and keeps any that exist.
+`setup.ps1` creates `.env` with random passwords and keeps any that exist. It also
+downloads the embedding model (about 70 MB) for the tests.
 Each demo prints its steps. You can run them again: each run registers a new
 fictional company.
 
@@ -78,22 +82,48 @@ In the demo's "Cooling water pumps" RFQ, the cheapest supplier is excluded becau
 its pump misses the mandatory pressure. The
 [scoring policy](docs/SCORING-POLICY.md) explains every number.
 
-### Optional: Claude for missing fields
+### Procurement assistant
 
-The default model is a mock that fills nothing. To let Claude look for required
-fields that the rules missed, set `ERP_MODEL_PROVIDER=claude` and
-`ANTHROPIC_API_KEY` in `.env`, then run `docker compose up -d`. Page text of
-compliance documents then goes to the Claude API, without bank lines, and costs
-money. The default model, Claude Opus 5.6, needs 30-day data retention. If a safety
-check declines a request, another Claude model may answer it. This connection has
-not been tested against the real API.
+Run `demo-assistant.ps1` first. It adds the manuals, the departure and the quotations.
+
+| Step | Sign in as | Screen |
+|---|---|---|
+| 1. Set the departure of MV Ocean Star | Nina North | Vessels |
+| 2. Ask the first example question | Nina North | Procurement assistant |
+| 3. Open a source to see the quoted words on their page | Nina North | Procurement assistant |
+| 4. Confirm or reject the answer | Nina North or Petra Purchase | Procurement assistant |
+| 5. Ask again and see steps, time, tokens and search counts | Dana Developer | Procurement assistant |
+| 6. Withdraw a manual, then ask about it again | Joan Verifier, then Nina North | Document review, Procurement assistant |
+
+Try "Approve supplier SUP-004" or a question the documents cannot answer. More examples
+are in the [sample answers](docs/SAMPLE-ANSWERS.md). To use the tools from another
+program, see the [MCP guide](docs/MCP.md).
+
+### Optional: the real Claude API
+
+Everything above works without it. With it, Claude words the assistant's answers and looks
+for required document fields that the rules missed.
+
+1. Create an API key in the [Claude Console](https://platform.claude.com). The containers
+   read only this key, not a sign-in on your computer.
+2. In `.env`, set `ERP_MODEL_PROVIDER=claude` and `ANTHROPIC_API_KEY`. Lower
+   `ERP_MODEL_DAILY_LIMIT_USD` if you like. It is an estimate for each client and day.
+3. Run `docker compose up -d`, then ask a question. Its cost is in Dana's diagnostics.
+4. To go back, set `ERP_MODEL_PROVIDER=mock` and run `docker compose up -d` again.
+
+What is sent: the question, the facts and passages for it, and page text of compliance
+documents with missing fields. Bank lines are removed first. Facts include supplier names,
+prices and, for a recommendation, the RFQ's budget. The default model, Claude Opus 5.6,
+needs 30-day data retention. If a safety check declines a request, another Claude model
+may answer it. **This connection has not been tested against the real API**, only against
+a local stand-in.
 
 ## Test
 
 ```powershell
 .\scripts\test.ps1       # all tests and checks, side by side
 .\scripts\validate.ps1   # health, outage, recovery and persistence checks
-.\scripts\package.ps1    # creates dist\maritime-erp-P2.zip from committed files
+.\scripts\package.ps1    # creates dist\maritime-erp-P3.zip from committed files
 ```
 
 Tests create their own databases and remove them afterwards, so your demo data
@@ -103,28 +133,32 @@ briefly stops and restarts the containers.
 ## Develop
 
 - API with live reload: `docker compose stop api`, then `.\scripts\start-api.ps1`
+- MCP server from the source code: see the [MCP guide](docs/MCP.md#start-it)
 - Web app with live reload: `.\scripts\start-web.ps1`, at <http://localhost:4201>
 
 ## Structure
 
 ```text
-backend/app/       API, worker, database setup and seed data
-backend/app/sql/   SQL Server scripts
+backend/app/       API, worker, MCP server, database setup and seed data
+backend/app/sql/   SQL Server and PostgreSQL scripts
 backend/tests/     tests with and without services
 frontend/          Angular web app and its nginx container
-data/              fictional data, sample documents and extracted JSON
+data/              fictional data, sample documents, extracted JSON and saved answers
 docs/              architecture, sequences, API guide and status
 docs/diagrams/     SVG diagrams and the script that draws them
-infra/             PostgreSQL set-up, used from P3
 scripts/           PowerShell commands
 ```
 
 ## Documents
 
-- [P2 acceptance results and limitations](docs/STATUS.md)
+- [P3 acceptance results and limitations](docs/STATUS.md)
+- [Sample questions and answers](docs/SAMPLE-ANSWERS.md)
+- [MCP server guide](docs/MCP.md)
+- [Retrieval evaluation](docs/RETRIEVAL-EVALUATION.md)
 - [Supplier scoring policy](docs/SCORING-POLICY.md)
 - [Architecture: design, state machines and decisions](docs/ARCHITECTURE.md)
 - [Sequence diagrams](docs/SEQUENCES.md)
 - [API guide and Swagger walkthrough](docs/API.md)
+- [P2 acceptance results](docs/P2-RESULTS.md)
 - [P1 acceptance results](docs/P1-RESULTS.md)
 - [P0 assessment of earlier versions](docs/P0-ASSESSMENT.md)

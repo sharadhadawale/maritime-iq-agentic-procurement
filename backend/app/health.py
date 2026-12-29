@@ -41,6 +41,10 @@ def default_checks(settings: Settings, databases: Databases) -> dict[str, tuple[
     def sql(tenant: TenantContext) -> Check:
         return lambda: databases.sql(tenant, "SELECT 1 AS ok")
 
+    def knowledge(tenant: TenantContext) -> Check:
+        query = "SELECT count(*) FROM indexed_document"
+        return lambda: databases.knowledge(tenant, lambda pg: pg.execute(query).fetchone())
+
     checks: dict[str, tuple[Kind, Check]] = {
         "jcds": ("login", lambda: databases.jcds.suppliers.find_one({}, {"_id": 1})),
         "rabbitmq": ("login", rabbitmq),
@@ -48,6 +52,7 @@ def default_checks(settings: Settings, databases: Databases) -> dict[str, tuple[
     for tenant in map(TenantContext, CLIENTS):
         checks[f"registry:{tenant.client_id}"] = ("login", registry(tenant))
         checks[f"sqlserver:{tenant.client_id}"] = ("login", sql(tenant))
+        checks[f"knowledge:{tenant.client_id}"] = ("login", knowledge(tenant))
     return checks
 
 

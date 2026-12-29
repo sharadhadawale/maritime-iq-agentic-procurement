@@ -55,7 +55,11 @@ def read(filename: str, content: bytes, owner: str, kind: str, **options) -> dic
 
 
 def review(document: dict, decision: str, reviewer: str, reason: str = "") -> dict:
-    body = {"expected_version": document["record_version"], "decision": decision, "reason": reason}
+    body = {
+        "expected_version": document["record_version"],
+        "decision": decision,
+        "reason": reason,
+    }
     path = f"/documents/{document['document_id']}/review"
     done = send("POST", path, reviewer, NORTH, body)
     say(f"{reviewer}: {document['filename']} is {done['status']}")
@@ -88,7 +92,11 @@ def documents() -> None:
     print("2. A person reviews each draft")
     before = send("GET", "/suppliers/SUP-001", NINA, NORTH)
     path = f"/documents/{conflict['document_id']}/review"
-    body = {"expected_version": conflict["record_version"], "decision": "ACCEPT", "reason": "Fine"}
+    body = {
+        "expected_version": conflict["record_version"],
+        "decision": "ACCEPT",
+        "reason": "Fine",
+    }
     say(f"Nina cannot review it: {refused(403, 'POST', path, NINA, NORTH, body)}")
     say(f"Joan cannot accept the conflict: {refused(409, 'POST', path, JOAN, NORTH, body)}")
     review(conflict, "REJECT", JOAN, "Two expiry dates and another company's name")

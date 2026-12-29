@@ -6,7 +6,7 @@ name: maritime-erp
 
 x-backend: &backend
   build: ./backend
-  image: maritime-erp-backend:3.3.2
+  image: maritime-erp-backend:3.3.3
   init: true
   mem_limit: 512m
   networks: [erp]
@@ -17,16 +17,26 @@ x-app-environment: &app-environment
   ERP_SQLSERVER_HOST: sqlserver
   ERP_SQLSERVER_TRUST_CERTIFICATE: "true"
   ERP_RABBITMQ_HOST: rabbitmq
+  ERP_POSTGRES_HOST: postgres
   ERP_JCDS_PASSWORD: ${ERP_JCDS_PASSWORD:?Run scripts/setup.ps1 first}
   ERP_REGISTRY_NORTHSTAR_PASSWORD: ${ERP_REGISTRY_NORTHSTAR_PASSWORD:?Run scripts/setup.ps1 first}
   ERP_REGISTRY_BLUEWAKE_PASSWORD: ${ERP_REGISTRY_BLUEWAKE_PASSWORD:?Run scripts/setup.ps1 first}
   ERP_SQL_NORTHSTAR_PASSWORD: ${ERP_SQL_NORTHSTAR_PASSWORD:?Run scripts/setup.ps1 first}
   ERP_SQL_BLUEWAKE_PASSWORD: ${ERP_SQL_BLUEWAKE_PASSWORD:?Run scripts/setup.ps1 first}
+  ERP_KNOWLEDGE_NORTHSTAR_PASSWORD: ${ERP_KNOWLEDGE_NORTHSTAR_PASSWORD:?Run scripts/setup.ps1 first}
+  ERP_KNOWLEDGE_BLUEWAKE_PASSWORD: ${ERP_KNOWLEDGE_BLUEWAKE_PASSWORD:?Run scripts/setup.ps1 first}
 
 x-runtime-environment: &runtime-environment
   <<: *app-environment
   ERP_JWT_SECRET: ${ERP_JWT_SECRET:?Run scripts/setup.ps1 first}
   RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Run scripts/setup.ps1 first}
+
+# Only the API (assistant) and the worker (documents) may call a language model, and only
+# when the provider is "claude". The default is offline and free.
+x-model-environment: &model-environment
+  ERP_MODEL_PROVIDER: ${ERP_MODEL_PROVIDER:-mock}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ERP_MODEL_DAILY_LIMIT_USD: ${ERP_MODEL_DAILY_LIMIT_USD:-2}
 
 services:
   mongodb:
@@ -103,13 +113,18 @@ services:
       <<: *app-environment
       MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Run scripts/setup.ps1 first}
       SQLSERVER_PASSWORD: ${SQLSERVER_PASSWORD:?Run scripts/setup.ps1 first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
     depends_on:
       mongodb: { condition: service_healthy }
       sqlserver: { condition: service_healthy }
+      postgres: { condition: service_healthy }
 
   api:
     <<: *backend
-    environment: *runtime-environment
+    environment:
+      <<: [*runtime-environment, *model-environment]
+      ERP_MCP_URL: http://mcp:8100/mcp
+    mem_limit: 1g  # It holds the embedding model.
     ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
     depends_on:
@@ -121,16 +136,29 @@ services:
       timeout: 5s
       retries: 6
 
+  # Eight read-only tools over the Model Context Protocol: http://localhost:8100/mcp
+  mcp:
+    <<: *backend
+    command: ["python", "-m", "app.mcp_server"]
+    environment: *runtime-environment
+    mem_limit: 1g
+    ports: ["127.0.0.1:8100:8100"]
+    restart: unless-stopped
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   worker:
     <<: *backend
     command: ["python", "-m", "app.worker"]
     environment:
-      <<: *runtime-environment
+      <<: [*runtime-environment, *model-environment]
       ERP_WORKER_HEARTBEAT_FILE: /tmp/worker-alive
-      # Only the worker may call a language model, and only when this says "claude".
-      ERP_MODEL_PROVIDER: ${ERP_MODEL_PROVIDER:-mock}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-    mem_limit: 1g  # OCR needs more than the API does.
+    mem_limit: 1536m  # OCR and the embedding model.
     restart: unless-stopped
     depends_on:
       bootstrap: { condition: service_completed_successfully }
@@ -145,7 +173,7 @@ services:
   # The web app at http://localhost:4200. It passes /api and /health to the API.
   web:
     build: ./frontend
-    image: maritime-erp-web:3.3.2
+    image: maritime-erp-web:3.3.3
     ports: ["127.0.0.1:4200:8080"]
     networks: [erp]
     mem_limit: 128m
@@ -158,18 +186,15 @@ services:
       timeout: 5s
       retries: 3
 
-  # Not needed until P3: docker compose --profile ai up -d
+  # The search index: one database and one account per client.
   postgres:
-    profiles: [ai]
     image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: erp
       POSTGRES_DB: knowledge
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup.ps1 first}
     ports: ["127.0.0.1:5432:5432"]
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-      - ./infra/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
     networks: [erp]
     mem_limit: 512m
     healthcheck:

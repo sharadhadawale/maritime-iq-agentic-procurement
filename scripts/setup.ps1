@@ -27,6 +27,8 @@ $wanted = [ordered]@{
     ERP_REGISTRY_BLUEWAKE_PASSWORD  = New-Secret
     ERP_SQL_NORTHSTAR_PASSWORD      = New-Secret
     ERP_SQL_BLUEWAKE_PASSWORD       = New-Secret
+    ERP_KNOWLEDGE_NORTHSTAR_PASSWORD = New-Secret
+    ERP_KNOWLEDGE_BLUEWAKE_PASSWORD  = New-Secret
     MONGO_ROOT_PASSWORD             = New-Secret
     MONGO_KEYFILE_SECRET            = New-Secret
     SQLSERVER_PASSWORD = New-Secret
@@ -59,6 +61,9 @@ Push-Location (Join-Path $root 'backend')
 try {
     & $python -m pip install --disable-pip-version-check -q -e '.[dev]'
     if ($LASTEXITCODE) { throw 'Backend install failed.' }
+    # About 65 MB, once. Afterwards everything runs without the internet.
+    & $python -m app.embeddings
+    if ($LASTEXITCODE) { throw 'Could not download the embedding model.' }
 } finally { Pop-Location }
 Push-Location (Join-Path $root 'frontend')
 try {

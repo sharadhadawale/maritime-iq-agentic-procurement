@@ -1,0 +1,22 @@
+[
+  {
+    "file": "cwp-120-manual.pdf",
+    "kind": "TECHNICAL_SPECIFICATION",
+    "supplier_id": "SUP-001"
+  },
+  {
+    "file": "bap-115-manual.pdf",
+    "kind": "TECHNICAL_SPECIFICATION",
+    "supplier_id": "SUP-002"
+  },
+  {
+    "file": "marine-type-approval.pdf",
+    "kind": "COMPLIANCE",
+    "supplier_id": "SUP-001"
+  },
+  {
+    "file": "lubricant-insurance.pdf",
+    "kind": "COMPLIANCE",
+    "supplier_id": "SUP-004"
+  }
+]

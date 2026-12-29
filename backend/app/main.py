@@ -10,6 +10,7 @@ from pymongo.errors import PyMongoError
 
 from app import (
     accounting,
+    assistant,
     contact_cards,
     documents,
     duplicates,
@@ -26,7 +27,7 @@ from app.databases import Databases
 from app.demo_data import CLIENTS, USERS, DemoUser
 from app.errors import AppError, install_error_handlers
 from app.health import Readiness, check_readiness, default_checks
-from app.model_gateway import build_model_provider
+from app.model_gateway import build_gateway
 from app.observability import (
     build_tracer_provider,
     configure_logging,
@@ -78,10 +79,10 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
         yield
         await databases.close()
 
-    app = FastAPI(title="Maritime Agentic ERP", version="3.3.2", lifespan=lifespan)
+    app = FastAPI(title="Maritime Agentic ERP", version="3.3.3", lifespan=lifespan)
     app.state.databases = databases
     app.state.settings = settings
-    app.state.model_provider = build_model_provider(settings)
+    app.state.model_gateway = build_gateway(settings, databases)
     app.state.tracer_provider = build_tracer_provider(settings.otel_console)
     install_error_handlers(app)
     install_request_middleware(app, app.state.tracer_provider)
@@ -144,6 +145,7 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
         duplicates,
         evaluation,
         synchronisation,
+        assistant,
     ):
         app.include_router(module.router)
     return app

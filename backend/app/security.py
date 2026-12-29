@@ -18,6 +18,8 @@ from app.errors import AppError
 from app.tenancy import TenantContext
 
 ALGORITHM, ISSUER, AUDIENCE = "HS256", "maritime-erp", "maritime-erp-api"
+# A token for the MCP server does not open the API, and the other way round.
+MCP_AUDIENCE = "maritime-erp-mcp"
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -31,6 +33,21 @@ class Principal:
 
 def request_settings(request: Request) -> Settings:
     return request.app.state.settings
+
+
+def issue_mcp_token(settings: Settings, principal: Principal, tenant: TenantContext) -> str:
+    """For one user, one client and read-only tools. The client can not be chosen later."""
+    now = datetime.now(UTC)
+    claims = {
+        "sub": principal.user_id,
+        "roles": sorted(principal.roles),
+        "clients": [tenant.client_id],
+        "iss": ISSUER,
+        "aud": MCP_AUDIENCE,
+        "iat": now,
+        "exp": now + timedelta(minutes=settings.jwt_ttl_minutes),
+    }
+    return jwt.encode(claims, settings.jwt_secret.get_secret_value(), ALGORITHM)
 
 
 def issue_token(settings: Settings, user_id: str, user: DemoUser) -> str:
@@ -48,6 +65,25 @@ def issue_token(settings: Settings, user_id: str, user: DemoUser) -> str:
     return jwt.encode(claims, settings.jwt_secret.get_secret_value(), ALGORITHM)
 
 
+def read_token(settings: Settings, token: str, audience: str) -> tuple[Principal, int]:
+    """The caller and the expiry time. Raises jwt.PyJWTError for anything not valid."""
+    claims = jwt.decode(
+        token,
+        settings.jwt_secret.get_secret_value(),
+        algorithms=[ALGORITHM],
+        issuer=ISSUER,
+        audience=audience,
+        options={"require": ["sub", "roles", "clients", "iss", "aud", "exp"]},
+    )
+    principal = Principal(
+        claims["sub"],
+        frozenset(claims["roles"]),
+        frozenset(claims["clients"]),
+        claims.get("supplier_id"),
+    )
+    return principal, claims["exp"]
+
+
 def current_principal(
     settings: Annotated[Settings, Depends(request_settings)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
@@ -55,22 +91,9 @@ def current_principal(
     if credentials is None:
         raise AppError(401, "not_authenticated", "Sign in to continue.")
     try:
-        claims = jwt.decode(
-            credentials.credentials,
-            settings.jwt_secret.get_secret_value(),
-            algorithms=[ALGORITHM],
-            issuer=ISSUER,
-            audience=AUDIENCE,
-            options={"require": ["sub", "roles", "clients", "iss", "aud", "exp"]},
-        )
+        return read_token(settings, credentials.credentials, AUDIENCE)[0]
     except jwt.PyJWTError as exc:
         raise AppError(401, "invalid_token", "Your session is invalid or has expired.") from exc
-    return Principal(
-        claims["sub"],
-        frozenset(claims["roles"]),
-        frozenset(claims["clients"]),
-        claims.get("supplier_id"),
-    )
 
 
 def require_role(*allowed: str):

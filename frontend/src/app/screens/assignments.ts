@@ -22,6 +22,17 @@ import { Messages, Screen, Status } from '../screen';
               <td>
                 {{ v.name }}<br /><small>{{ v.vessel_id }}</small>
               </td>
+              <td>
+                <label [for]="'sails-' + v.vessel_id">Next planned departure</label>
+                <input
+                  type="date"
+                  #sails
+                  [id]="'sails-' + v.vessel_id"
+                  [value]="v.next_departure ?? ''"
+                  [disabled]="busy()"
+                  (change)="plan(v, sails.value)"
+                />
+              </td>
               <td><app-status [value]="v.online ? 'ONLINE' : 'OFFLINE'" /></td>
               <td>
                 <button type="button" [disabled]="busy()" (click)="connect(v)">
@@ -111,6 +122,12 @@ export class Assignments extends Screen {
   protected readonly withCard = computed(() =>
     (this.suppliers() ?? []).filter((s) => s.has_contact_card),
   );
+
+  protected plan(v: Vessel, date: string): void {
+    const done = `${v.name} ${date ? `departs on ${date}` : 'has no planned departure'}.`;
+    const path = `/vessels/${v.vessel_id}/departure`;
+    this.act('PUT', path, { next_departure: date || null }, done);
+  }
 
   protected connect(v: Vessel): void {
     const path = `/vessels/${v.vessel_id}/connectivity`;

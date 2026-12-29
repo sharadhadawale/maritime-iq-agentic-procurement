@@ -18,6 +18,11 @@ VESSELS = [
     {"vessel_id": "VSL-B2", "client_id": "bluewake", "name": "MV Cobalt Heron"},
 ]
 
+# Added in P3. Kept apart, because the reproducible history above draws from VESSELS.
+LATER_VESSELS = [
+    {"vessel_id": "VSL-N3", "client_id": "northstar", "name": "MV Ocean Star"},
+]
+
 # id, name, country, category, certificate expiry, overrides
 _SUPPLIERS = [
     ("001", "Harbour Crest Marine Supplies Ltd", "Singapore", "Pumps", "2031-06-30", {}),
@@ -178,7 +183,7 @@ def build_dataset() -> dict[str, list[dict]]:
     ]
     transactions = _transactions()
     return {
-        "vessels": VESSELS,
+        "vessels": VESSELS + LATER_VESSELS,
         "suppliers": suppliers,
         "supplier_links": links,
         "contact_cards": cards,

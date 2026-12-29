@@ -19,6 +19,11 @@
       "vessel_id": "VSL-B2",
       "client_id": "bluewake",
       "name": "MV Cobalt Heron"
+    },
+    {
+      "vessel_id": "VSL-N3",
+      "client_id": "northstar",
+      "name": "MV Ocean Star"
     }
   ],
   "suppliers": [

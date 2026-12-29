@@ -1,4 +1,4 @@
-# Runs every check, side by side. The three backend parts use separate test databases,
+# Runs every check, side by side. The five backend parts use separate test databases,
 # so they need the Docker services but never touch the demo data.
 $root = Split-Path $PSScriptRoot -Parent
 # The OCR tests need Tesseract's English data. The backend image already has it.
@@ -10,30 +10,29 @@ if (-not (Test-Path $language)) {
     docker compose --project-directory $root cp worker:/usr/share/tesseract-ocr/5/tessdata/eng.traineddata $language
     if ($LASTEXITCODE) { Write-Host 'No OCR data: start the Docker services first, or the OCR tests are skipped.' }
 }
-$backend = Start-Job -ArgumentList $root -ScriptBlock {
+$checks = Start-Job -ArgumentList $root -ScriptBlock {
     param($root)
     Set-Location (Join-Path $root 'backend')
     $python = Join-Path $root '.venv\Scripts\python.exe'
     $failed = $false
     & $python -m ruff check .;          if ($LASTEXITCODE) { $failed = $true }
     & $python -m ruff format --check .; if ($LASTEXITCODE) { $failed = $true }
-    $env:ERP_TEST_PREFIX = 'testa_'
-    & $python -m pytest --ignore tests/test_workflows.py --ignore tests/test_workflows_documents.py; if ($LASTEXITCODE) { $failed = $true }
-    if ($failed) { throw 'Backend checks failed.' }
+    if ($failed) { throw 'Code style checks failed.' }
 }
-$workflows = Start-Job -ArgumentList $root -ScriptBlock {
-    param($root)
-    Set-Location (Join-Path $root 'backend')
-    $env:ERP_TEST_PREFIX = 'testb_'
-    & (Join-Path $root '.venv\Scripts\python.exe') -m pytest tests/test_workflows.py --show-capture=no
-    if ($LASTEXITCODE) { throw 'Workflow tests failed.' }
-}
-$documents = Start-Job -ArgumentList $root -ScriptBlock {
-    param($root)
-    Set-Location (Join-Path $root 'backend')
-    $env:ERP_TEST_PREFIX = 'testc_'
-    & (Join-Path $root '.venv\Scripts\python.exe') -m pytest tests/test_workflows_documents.py --show-capture=no
-    if ($LASTEXITCODE) { throw 'Document workflow tests failed.' }
+# One job for each test file with long workflows, and one for all other files.
+$long = @('workflows', 'workflows_documents', 'workflows_knowledge', 'workflows_assistant')
+$files = $long | ForEach-Object { "tests/test_$_.py" }
+$parts = @{ 'testa_' = $files | ForEach-Object { "--ignore=$_" } }
+$letter = [int][char]'b'
+foreach ($file in $files) { $parts["test$([char]$letter)_"] = @($file); $letter++ }
+$tests = foreach ($part in $parts.GetEnumerator()) {
+    Start-Job -Name $part.Key -ArgumentList $root, $part.Key, $part.Value -ScriptBlock {
+        param($root, $prefix, $arguments)
+        Set-Location (Join-Path $root 'backend')
+        $env:ERP_TEST_PREFIX = $prefix
+        & (Join-Path $root '.venv\Scripts\python.exe') -m pytest --show-capture=no @arguments
+        if ($LASTEXITCODE) { throw "Tests failed: $arguments" }
+    }
 }
 $frontend = Start-Job -ArgumentList $root -ScriptBlock {
     param($root)
@@ -43,7 +42,7 @@ $frontend = Start-Job -ArgumentList $root -ScriptBlock {
     npm.cmd run build;             if ($LASTEXITCODE) { $failed = $true }
     if ($failed) { throw 'Frontend checks failed.' }
 }
-$jobs = @($backend, $workflows, $documents, $frontend)
+$jobs = @($checks) + $tests + $frontend
 Wait-Job $jobs | Out-Null
 foreach ($job in $jobs) { Receive-Job $job -ErrorAction Continue }
 $failedJobs = @($jobs | Where-Object { $_.State -ne 'Completed' })

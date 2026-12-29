@@ -1,9 +1,9 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 1000' width='1120' height='1000' role='img' aria-labelledby='t d'>
-<title id='t'>Low-level design: P1 and P2 modules</title><desc id='d'>What exists today in backend/app and how a request or event moves through it.</desc>
+<title id='t'>Low-level design: core and document modules</title><desc id='d'>How a request or event moves through backend/app. The assistant has its own diagram (16).</desc>
 <defs><marker id='a' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0 8 4 0 8z' fill='#44525f'/></marker></defs>
 <rect width='1120' height='1000' fill='#fff'/>
-<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>Low-level design: P1 and P2 modules</text>
-<text x='40' y='58' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4c6272'>What exists today in backend/app and how a request or event moves through it.</text>
+<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>Low-level design: core and document modules</text>
+<text x='40' y='58' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4c6272'>How a request or event moves through backend/app. The assistant has its own diagram (16).</text>
 <rect x='24' y='82' width='1072' height='362' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='99' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>API process</text>
 <rect x='24' y='448' width='1072' height='240' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='465' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Worker process</text>
 <rect x='24' y='692' width='1072' height='240' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='709' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>P2: used by the API and the worker</text>

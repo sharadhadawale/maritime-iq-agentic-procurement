@@ -1,12 +1,12 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
+import { ComparisonTable, origin, passed } from '../comparison';
 import {
   Comparison,
   EligibilityReport,
   Evaluation,
   Rfq,
   ScoringPolicy,
-  Source,
   Supplier,
   Vessel,
 } from '../models';
@@ -16,7 +16,7 @@ const COMPONENTS = ['technical', 'price', 'delivery', 'history', 'compliance'];
 
 @Component({
   selector: 'app-evaluation',
-  imports: [DatePipe, DecimalPipe, Messages, Status],
+  imports: [ComparisonTable, DatePipe, Messages, Status],
   template: `
     <h2>Supplier evaluation</h2>
     <p class="hint">
@@ -35,56 +35,7 @@ const COMPONENTS = ['technical', 'price', 'delivery', 'history', 'compliance'];
     @if (comparison(); as c) {
       <section class="panel">
         <h3>Technical quotation comparison</h3>
-        <p>
-          Prices in {{ c.currency }}. Delivery terms: {{ c.delivery_terms ?? 'not stated' }}.
-          Delivery time and warranty are the supplier's promises and are not scored.
-        </p>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Supplier</th>
-                <th class="number">Total</th>
-                <th>Terms</th>
-                <th class="number">Promised delivery</th>
-                <th class="number">Warranty</th>
-                @for (n of needs(); track n) {
-                  <th>{{ n }}</th>
-                }
-                <th>Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (o of c.offers; track o.supplier_id) {
-                <tr>
-                  <td>
-                    {{ o.legal_name }}<br /><small>{{ o.supplier_id }}</small>
-                  </td>
-                  <td class="number">
-                    @if (o.total) {
-                      {{ o.total | number: '1.2-2' }} {{ o.currency }}
-                    }
-                    @if (!o.comparable) {
-                      <br /><small>{{ o.price_note }}</small>
-                    }
-                  </td>
-                  <td>{{ o.delivery_terms }}</td>
-                  <td class="number">{{ days(o.promised.delivery_days) }}</td>
-                  <td class="number">{{ months(o.promised.warranty_months) }}</td>
-                  @for (r of o.requirements; track $index) {
-                    <td>
-                      {{ r.offered ?? 'Not stated' }}<br /><app-status [value]="met(r.met)" />
-                      <br /><small>{{ r.source ? origin([r.source]) : '' }}</small>
-                    </td>
-                  }
-                  <td>
-                    <small>{{ origin(o.sources) }}</small>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <app-comparison [table]="c" />
       </section>
 
       <section class="panel">
@@ -221,6 +172,8 @@ export class Evaluations extends Screen {
   protected readonly scoredId = signal('');
   protected readonly components = COMPONENTS;
   protected readonly text = words;
+  protected readonly origin = origin;
+  protected readonly passed = passed;
 
   private readonly forRfq = (end: string) => () =>
     this.rfqId() ? `/rfqs/${this.rfqId()}/${end}` : null;
@@ -230,13 +183,6 @@ export class Evaluations extends Screen {
     const vessel = this.vesselId() ? `?vessel_id=${this.vesselId()}` : '';
     return this.supplierId() ? `/suppliers/${this.supplierId()}/eligibility-report${vessel}` : null;
   });
-  protected readonly needs = computed(
-    () =>
-      this.comparison()?.offers[0]?.requirements.map((r) => {
-        const strength = r.mandatory ? 'mandatory' : 'desirable';
-        return `${r.name}, ${r.wanted} (${strength})`;
-      }) ?? [],
-  );
   protected readonly latest = computed(() => this.evaluations()?.[0]);
   protected readonly scored = computed(() =>
     this.latest()?.suppliers.find((s) => s.supplier_id === this.scoredId()),
@@ -249,24 +195,6 @@ export class Evaluations extends Screen {
 
   protected problems(report: EligibilityReport) {
     return report.checks.filter((c) => !c.passed);
-  }
-
-  protected passed(value: boolean | null): string {
-    return value === null ? 'NOT_PROVEN' : value ? 'PASSED' : 'FAILED';
-  }
-
-  protected met = this.passed;
-
-  protected days(n: number | null): string {
-    return n === null ? '' : `${n} days`;
-  }
-
-  protected months(n: number | null): string {
-    return n === null ? '' : `${n} months`;
-  }
-
-  protected origin(sources: Source[]): string {
-    return sources.map((s) => (s.page ? `${s.id}, page ${s.page}` : s.id)).join('; ');
   }
 
   protected calculate(): void {
