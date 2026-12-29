@@ -27,7 +27,7 @@ From the project folder:
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\setup.ps1
-docker compose up -d --wait   # optional in P0; needs Docker Desktop
+docker compose up -d --wait   # needs Docker Desktop to be open
 .\scripts\start-api.ps1
 ```
 
