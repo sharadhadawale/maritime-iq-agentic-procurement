@@ -13,7 +13,7 @@ STYLES = {
     "store": ("#e4f3ea", "#26734d", "", "Data store"),
     "ext": ("#eef1f4", "#5b6b7a", "", "Person or external party"),
     "ai": ("#f1e9fb", "#6b3fa0", "6 4", "Optional AI extension (P2 to P4)"),
-    "ml": ("#fdf0dc", "#9a5b00", "2 4", "Future ML (P5)"),
+    "ml": ("#fdf0dc", "#9a5b00", "2 4", "Predictive estimate (P5)"),
 }
 FONT = "font-family='Segoe UI, Arial, sans-serif'"
 
@@ -35,12 +35,15 @@ class Diagram:
         self.zones.append((x, y, width, height, label))
         return self
 
-    def edge(self, a, b, label="", dashed=False, both=False):
-        self.edges.append((a, b, label, dashed, both))
+    def edge(self, a, b, label="", dashed=False, both=False, over=False):
+        self.edges.append((a, b, label, dashed, both, over))
         return self
 
-    def _path(self, a, b):
+    def _path(self, a, b, over=False):
         ax, ay, bx, by = *self.boxes[a][:2], *self.boxes[b][:2]
+        if over:  # to a box in the row above: along the gap between the rows
+            x1, x2, y = ax + W / 2, bx + W / 2, ay - 14
+            return f"M{x1} {ay} V{y} H{x2} V{by + H}", ((x1 + x2) / 2, y - 6, "middle")
         if ax == bx:  # same column: straight down or up
             x = ax + W / 2
             start, end = (ay + H, by) if by > ay else (ay, by + H)
@@ -52,7 +55,7 @@ class Diagram:
             return f"M{start} {y1} H{end}", ((start + end) / 2, y1 - 6, "middle")
         # Turn in the gap beside the target, so lines do not cross boxes between.
         mid = end - GX / 2 if right else end + GX / 2
-        return f"M{start} {y1} H{mid} V{y2} H{end}", (mid, y2 - 6, "middle")
+        return f"M{start} {y1} H{mid} V{y2} H{end}", (mid + 6, (y1 + y2) / 2 + 4, "start")
 
     def save(self):
         kinds = [k for k in STYLES if any(b[4] == k for b in self.boxes.values())]
@@ -79,8 +82,8 @@ class Diagram:
                 f"font-weight='600' fill='#4c6272'>{escape(label)}</text>"
             )
         labels = []
-        for a, b, label, dashed, both in self.edges:
-            path, (x, y, anchor) = self._path(a, b)
+        for a, b, label, dashed, both, over in self.edges:
+            path, (x, y, anchor) = self._path(a, b, over)
             o.append(
                 f"<path d='{path}' fill='none' stroke='#44525f' stroke-width='1.4' "
                 f"marker-end='url(#a)'{' marker-start="url(#a)"' if both else ''}"
@@ -108,6 +111,7 @@ class Diagram:
                     f"<text x='{x + W / 2}' y='{first + 17 + i * 15}' {FONT} font-size='11.5' "
                     f"text-anchor='middle' fill='#33475a'>{escape(text)}</text>"
                 )
+        o += labels  # last, so no line or box covers them
         for i, kind in enumerate(kinds):
             fill, line, dash, label = STYLES[kind]
             x = LEFT + i * 245
@@ -182,7 +186,7 @@ def main():
     d.save()
 
     d = Diagram("03-high-level-design", "High-level design",
-                "Built: the core, document reading, search, MCP tools, the agent and its evaluation. Not built: P5.")
+                "Built: the core, document reading, search, MCP tools, the agent and its evaluation. P5 adds an estimate only.")
     d.zone("ERP core: works on its own", 0, 0, 3, 2).zone("Optional: may be switched off", 0, 3, 3, 4)
     d.box("web", 0, 0, "Angular web app")
     d.box("api", 1, 0, "ERP API", "FastAPI modules")
@@ -342,7 +346,7 @@ def main():
     d.box("p2", 2, 0, "P2 Documents, scoring", "Parsing, OCR, review,", "duplicates")
     d.box("p3", 2, 1, "P3 RAG, MCP, agent", "Router, one agent, Claude", kind="ai")
     d.box("p4", 1, 1, "P4 Evaluation", "Accuracy, safety, cost,", "traces, fixed versions", kind="ai")
-    d.box("p5", 0, 1, "P5 Predictive ML", "Optional, data permitting", kind="ml")
+    d.box("p5", 0, 1, "P5 Late deliveries", "Baseline serves; the", "trained model was refused", kind="ml")
     d.edge("p0", "p1").edge("p1", "p2").edge("p2", "p3").edge("p3", "p4")
     d.edge("p4", "p5", dashed=True)
     d.save()
@@ -499,6 +503,27 @@ def main():
     d.box("use", 3, 1, "Usage screen", "Results, median and 95%", "time, reviews, cost")
     d.edge("mid", "age").edge("age", "gat").edge("age", "tool").edge("tool", "mcp")
     d.edge("mcp", "dbs").edge("dbs", "jae", dashed=True).edge("gat", "runs").edge("runs", "use")
+    d.save()
+
+    d = Diagram("19-delivery-prediction", "Late deliveries: input, process, output",
+                "The trained model was refused, so the baseline answers. No decision reads an estimate.")
+    d.zone("Input", 0, 0, 0, 1).zone("On request, in the API", 1, 0, 3, 1)
+    d.zone("Training, outside the production image", 0, 2, 3, 2)
+    d.box("rec", 0, 0, "delivery_record", "Own client's finished", "deliveries", kind="store")
+    d.box("quo", 0, 1, "Quotation", "Promise, quantity, value")
+    d.box("base", 1, 0, "1. Baseline", "Supplier's late rate, pulled", "to the client's average", kind="ml")
+    d.box("mod", 1, 1, "2. Model, if active", "Four inputs, plain numbers", kind="ml")
+    d.box("mon", 2, 0, "3. Monitor", "Error, drift, model", "against baseline", kind="ml")
+    d.box("out", 3, 0, "Estimate", "Chance, range, source,", "version, reason", kind="ml")
+    d.box("per", 3, 1, "Person", "Reads it as information", kind="ext")
+    d.box("wal", 0, 2, "Walk forward", "Trained monthly, only on", "what was known", kind="ml")
+    d.box("rul", 1, 2, "Four checks", "Size, gain, chance,", "calibration", kind="ml")
+    d.box("adm", 2, 2, "Administrator", "Activates or retires", kind="ext")
+    d.box("tab", 3, 2, "prediction_model", "Read-only for the app;", "empty today", kind="store")
+    d.edge("rec", "base").edge("quo", "mod").edge("base", "mon").edge("mod", "mon")
+    d.edge("mon", "out").edge("out", "per")
+    d.edge("wal", "rul").edge("rul", "adm", "passed").edge("adm", "tab")
+    d.edge("tab", "mod", over=True)
     d.save()
 
 

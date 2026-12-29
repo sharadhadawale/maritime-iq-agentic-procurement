@@ -73,6 +73,7 @@ All paths start with `/api/v1`. "Client users" means any client role.
 | `GET /assistant/usage` | `ai_developer` |
 | `POST /mcp-token` | client users; see the [MCP guide](MCP.md) |
 | **Procurement** | |
+| `GET /rfqs/{id}/delivery-risk`, `/predictions/delivery-risk/monitoring` | client users. An estimate only: [P5](PREDICTION.md) |
 | `GET /rfqs`, `/rfqs/{id}`, `/purchase-orders`, `/purchase-orders/{id}`, `/purchase-transactions` | client users |
 | `POST /rfqs`, `POST /purchase-orders` | `buyer` |
 | `POST /purchase-orders/{id}/decision` | `po_approver`, not the creator |

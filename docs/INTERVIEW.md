@@ -136,9 +136,13 @@ and records. It costs a network call. Simple facts therefore call the same code 
 keep working when the MCP server is down.
 
 **12. Would you replace the rules with machine learning?**
-Not with this data. A risk model needs hundreds of real outcomes, and here there are 100
-synthetic purchases. A model trained on them would learn my generator. The rules also explain
-every score.
+I tried it for late deliveries, and refused the model. I committed the limits first: 200
+predictions with 50 late, 5% better than the baseline, not by chance, and calibrated. With 50
+synthetic deliveries for each client it was 25% worse for one. For the other it looked 11% better,
+but the plausible range was from 27% worse to 39% better. The same rule accepted all 20 larger
+simulated histories that contained a pattern, so it can also say yes. The supplier's own late rate
+now answers, with its range, and changes no decision. The first real step is not a model: the ERP
+must record when orders arrive. [Details](PREDICTION.md)
 
 ## Questions to expect about limits
 

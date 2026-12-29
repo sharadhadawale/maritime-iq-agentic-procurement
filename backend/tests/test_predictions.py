@@ -1,9 +1,11 @@
 """P5: the delivery-delay baseline, the model, and what may never depend on them."""
 
+import asyncio
 import json
 from datetime import date, timedelta
 
 import pytest
+from conftest import wait_for
 
 from app.predictions import (
     BASELINE_VERSION,
@@ -229,3 +231,123 @@ def test_the_saved_report_matches_the_decision_rule():
     for client in json.loads(path.read_text(encoding="utf-8"))["clients"].values():
         decision = client["decision"]
         assert decision["accepted"] == all(decision["checks"].values())
+
+
+# --- With the real services
+
+
+@pytest.fixture(scope="module")
+def erp(api, live, worker):
+    from test_workflows import Erp
+
+    return Erp(api, live, worker)
+
+
+@pytest.fixture(scope="module")
+def quoted(erp):
+    """One RFQ of Northstar with quotations of two seeded suppliers."""
+    rfq_id = erp.rfq(["SUP-001", "SUP-002"])["rfq_id"]
+    for user in ("sam.supplier", "bea.supplier"):
+
+        def find(user=user):
+            found = erp.call(user, "GET", "/portal/rfqs")
+            return next((r for r in found if r["rfq_id"] == rfq_id), None)
+
+        wait_for(find)
+        body = {
+            "lines": [{"line_no": n, "unit_price": "20.00"} for n in (1, 2)],
+            "lead_days": 15,
+            "warranty_months": 12,
+            "valid_until": str(date.today() + timedelta(days=60)),
+        }
+        path = f"/portal/rfqs/northstar/{rfq_id}/quotation"
+        erp.call(user, "POST", path, body=body)
+    erp.quotations(rfq_id, 2)
+    return rfq_id
+
+
+def risks(erp, rfq_id):
+    path = f"/rfqs/{rfq_id}/delivery-risk"
+    result = erp.call("nina.northstar", "GET", path, "northstar")
+    return result, {q["supplier_id"]: q for q in result["quotations"]}
+
+
+@pytest.mark.integration
+def test_each_quotation_gets_an_estimate_with_source_version_and_range(erp, quoted):
+    result, by_supplier = risks(erp, quoted)
+    assert result["synthetic_history"] is True
+    assert "does not change eligibility" in result["notice"]
+    assert set(by_supplier) == {"SUP-001", "SUP-002"}
+    for q in by_supplier.values():
+        assert (q["source"], q["version"]) == ("BASELINE", BASELINE_VERSION)
+        assert q["range_low"] <= q["late_probability"] <= q["range_high"]
+        assert q["promised_days"] == 15  # The quoted time is shown as it was quoted.
+    first, second = by_supplier["SUP-001"], by_supplier["SUP-002"]
+    assert (first["supplier_deliveries"], first["supplier_late"]) == (12, 0)
+    assert (second["supplier_deliveries"], second["supplier_late"]) == (14, 2)
+    assert first["late_probability"] < second["late_probability"]
+
+
+@pytest.mark.integration
+def test_predictions_belong_to_one_client_and_to_its_staff(erp, quoted):
+    path = f"/rfqs/{quoted}/delivery-risk"
+    erp.call("ben.bluewake", "GET", path, "bluewake", expect=404)
+    erp.call("ben.bluewake", "GET", path, "northstar", expect=403)
+    erp.call("sam.supplier", "GET", path, "northstar", expect=403)
+    monitoring = "/predictions/delivery-risk/monitoring"
+    erp.call("sam.supplier", "GET", monitoring, "northstar", expect=403)
+    north = erp.call("nina.northstar", "GET", monitoring, "northstar")
+    blue = erp.call("ben.bluewake", "GET", monitoring, "bluewake")
+    assert (north["serving"], blue["serving"]) == ("BASELINE", "BASELINE")
+    assert north["recent"] != blue["recent"]
+    assert north["enough_for_training"] is False
+    assert all(d["index"] is None for d in north["drift"])
+
+
+@pytest.mark.integration
+def test_a_model_answers_only_for_its_client_and_can_be_retired(erp, live, quoted):
+    from app.config import AdminSettings
+
+    admin = AdminSettings(environment="test", database_prefix=live.database_prefix)
+    scores = f"/rfqs/{quoted}/evaluations"
+    before = erp.call("nina.northstar", "POST", scores, "northstar")["suppliers"]
+    active = model(trained_on=date.today())
+    try:
+        delay.decide(admin, "northstar", active, "Test", "tester")
+        _, by_supplier = risks(erp, quoted)
+        assert {q["source"] for q in by_supplier.values()} == {"MODEL"}
+        assert {q["late_probability"] for q in by_supplier.values()} == {0.881}
+        monitoring = "/predictions/delivery-risk/monitoring"
+        blue = erp.call("ben.bluewake", "GET", monitoring, "bluewake")
+        assert blue["serving"] == "BASELINE"
+        # Even a model that expects every delivery late changes no score or rank.
+        assert erp.call("nina.northstar", "POST", scores, "northstar")["suppliers"] == before
+    finally:
+        delay.decide(admin, "northstar", None, "Test", "tester")
+    assert {q["source"] for q in risks(erp, quoted)[1].values()} == {"BASELINE"}
+
+
+@pytest.mark.integration
+def test_the_application_cannot_activate_a_model(erp):
+    import mssql_python
+
+    from app.tenancy import TenantContext
+
+    async def insert(databases):
+        await databases.sql_transaction(
+            TenantContext("northstar"),
+            lambda sql: sql.run(
+                "INSERT INTO procurement.prediction_model (reason, decided_by) VALUES ('x', 'x')"
+            ),
+        )
+
+    with pytest.raises(mssql_python.Error):
+        erp.database(insert)
+
+
+@pytest.mark.integration
+def test_the_seeded_history_is_too_small_for_a_model(live):
+    histories = asyncio.run(delay._histories(live, ["bluewake", "northstar"]))
+    for history in histories.values():
+        assert len(history) == 50
+        assert delay.judge(delay.walk_forward(history))["accepted"] is False

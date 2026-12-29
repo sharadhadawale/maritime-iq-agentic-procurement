@@ -6,7 +6,7 @@ bounded AI agent explains what it holds. All companies, people and data are fict
 
 ![Master architecture](docs/diagrams/00-master-architecture.svg)
 
-**Status: P0 to P4 are built and tested on one computer.** It is not in production, and no real
+**Status: P0 to P5 are built and tested on one computer.** It is not in production, and no real
 language model has been measured yet. The [status page](docs/STATUS.md) says what is verified,
 simulated, wrong or unknown.
 
@@ -21,6 +21,10 @@ simulated, wrong or unknown.
 | Labelled passage among the first five | 22 of 22 |
 | Fields read from 15 unseen documents | 65 of 77, none filled in wrongly |
 | Right answers in the first run, held-out questions | 26 of 35 |
+
+**Late deliveries.** P5 tried machine learning and refused it: with 50 synthetic deliveries for
+each client, a model could not prove that it beats the supplier's own late rate. That simple rate
+is available as an estimate with its range. [Why, and what would change it](docs/PREDICTION.md).
 
 **The assistant.** Ask "Which approved supplier can supply
 a suitable marine water pump for Ocean Star before departure?" and get the calculated
@@ -146,8 +150,9 @@ a local stand-in.
 .\scripts\validate.ps1   # health, outage, recovery and persistence checks
 .\scripts\benchmark.ps1  # documents, search, agent, cost and load; writes docs\BENCHMARK.md
 .\scripts\evaluate.ps1   # attacks, false statements and new wording
+.\scripts\train.ps1      # measures the model for late deliveries, which is not in use
 .\scripts\audit.ps1      # looks for known security problems in the libraries
-.\scripts\package.ps1    # creates dist\maritime-erp-P4.zip from committed files
+.\scripts\package.ps1    # creates dist\maritime-erp-P5.zip from committed files
 ```
 
 To change a Python library, edit `backend\pyproject.toml` and run

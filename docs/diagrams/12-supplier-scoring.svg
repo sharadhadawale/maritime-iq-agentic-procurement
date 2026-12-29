@@ -56,6 +56,8 @@
 <text x='980.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>COMPLETE</text>
 <text x='980.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Total, rank, sources and</text>
 <text x='980.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>policy version</text>
+<text x='566.0' y='214.0' font-family='Segoe UI, Arial, sans-serif' font-size='11' text-anchor='start' fill='#14283a' stroke='#fff' stroke-width='3' paint-order='stroke'>passed</text>
+<text x='700.0' y='143.0' font-family='Segoe UI, Arial, sans-serif' font-size='11' text-anchor='middle' fill='#14283a' stroke='#fff' stroke-width='3' paint-order='stroke'>failed</text>
 <rect x='40' y='592' width='18' height='14' rx='3' fill='#e3effa' stroke='#1f5f99' stroke-dasharray=''/><text x='65' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Deterministic ERP core</text>
 <rect x='285' y='592' width='18' height='14' rx='3' fill='#e4f3ea' stroke='#26734d' stroke-dasharray=''/><text x='310' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Data store</text>
 <rect x='530' y='592' width='18' height='14' rx='3' fill='#eef1f4' stroke='#5b6b7a' stroke-dasharray=''/><text x='555' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Person or external party</text>

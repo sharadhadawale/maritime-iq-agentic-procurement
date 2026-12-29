@@ -1,0 +1,414 @@
+{
+  "measured_on": "2026-12-29",
+  "clients": {
+    "bluewake": {
+      "data": {
+        "deliveries": 50,
+        "late": 10,
+        "first_order": "2024-01-11",
+        "last_order": "2026-06-09",
+        "impossible_values": 0,
+        "delivered_before_ordered": 0,
+        "currencies": [
+          "USD"
+        ],
+        "suppliers": {
+          "SUP-001": {
+            "deliveries": 21,
+            "late": 3
+          },
+          "SUP-003": {
+            "deliveries": 13,
+            "late": 0
+          },
+          "SUP-004": {
+            "deliveries": 16,
+            "late": 7
+          }
+        }
+      },
+      "test_period": [
+        "2024-10-15",
+        "2026-06-09"
+      ],
+      "decision": {
+        "predictions": 29,
+        "late": 5,
+        "checks": {
+          "enough_predictions": false,
+          "better_than_baseline": true,
+          "not_by_chance": false,
+          "calibrated": true
+        },
+        "accepted": false,
+        "improvement": 0.107,
+        "improvement_95": [
+          -0.273,
+          0.387
+        ],
+        "calibration_error": 0.017
+      },
+      "measures": {
+        "average_rate": {
+          "brier": 0.1494,
+          "log_loss": 0.4792,
+          "alarms": 0,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "mean_forecast": 0.227,
+          "calibration": [
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 29,
+              "predicted": 0.227,
+              "observed": 0.172
+            }
+          ]
+        },
+        "last_ten": {
+          "brier": 0.1438,
+          "log_loss": 0.4441,
+          "alarms": 8,
+          "precision": 0.375,
+          "recall": 0.6,
+          "f1": 0.462,
+          "mean_forecast": 0.214,
+          "calibration": [
+            {
+              "from": 0,
+              "to": 0.15,
+              "orders": 13,
+              "predicted": 0.061,
+              "observed": 0.154
+            },
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 8,
+              "predicted": 0.196,
+              "observed": 0.0
+            },
+            {
+              "from": 0.3,
+              "to": 0.5,
+              "orders": 2,
+              "predicted": 0.422,
+              "observed": 1.0
+            },
+            {
+              "from": 0.5,
+              "to": 1,
+              "orders": 6,
+              "predicted": 0.5,
+              "observed": 0.167
+            }
+          ]
+        },
+        "baseline": {
+          "brier": 0.1366,
+          "log_loss": 0.4338,
+          "alarms": 8,
+          "precision": 0.375,
+          "recall": 0.6,
+          "f1": 0.462,
+          "mean_forecast": 0.207,
+          "calibration": [
+            {
+              "from": 0,
+              "to": 0.15,
+              "orders": 10,
+              "predicted": 0.105,
+              "observed": 0.2
+            },
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 11,
+              "predicted": 0.176,
+              "observed": 0.0
+            },
+            {
+              "from": 0.3,
+              "to": 0.5,
+              "orders": 8,
+              "predicted": 0.375,
+              "observed": 0.375
+            }
+          ]
+        },
+        "model": {
+          "brier": 0.1219,
+          "log_loss": 0.3879,
+          "alarms": 5,
+          "precision": 0.4,
+          "recall": 0.4,
+          "f1": 0.4,
+          "mean_forecast": 0.189,
+          "calibration": [
+            {
+              "from": 0,
+              "to": 0.15,
+              "orders": 11,
+              "predicted": 0.095,
+              "observed": 0.091
+            },
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 13,
+              "predicted": 0.197,
+              "observed": 0.154
+            },
+            {
+              "from": 0.3,
+              "to": 0.5,
+              "orders": 5,
+              "predicted": 0.379,
+              "observed": 0.4
+            }
+          ]
+        }
+      }
+    },
+    "northstar": {
+      "data": {
+        "deliveries": 50,
+        "late": 12,
+        "first_order": "2024-02-19",
+        "last_order": "2026-10-30",
+        "impossible_values": 0,
+        "delivered_before_ordered": 0,
+        "currencies": [
+          "USD"
+        ],
+        "suppliers": {
+          "SUP-001": {
+            "deliveries": 12,
+            "late": 0
+          },
+          "SUP-002": {
+            "deliveries": 14,
+            "late": 2
+          },
+          "SUP-004": {
+            "deliveries": 12,
+            "late": 4
+          },
+          "SUP-005": {
+            "deliveries": 12,
+            "late": 6
+          }
+        }
+      },
+      "test_period": [
+        "2024-12-14",
+        "2026-10-30"
+      ],
+      "decision": {
+        "predictions": 30,
+        "late": 6,
+        "checks": {
+          "enough_predictions": false,
+          "better_than_baseline": false,
+          "not_by_chance": false,
+          "calibrated": false
+        },
+        "accepted": false,
+        "improvement": -0.247,
+        "improvement_95": [
+          -0.775,
+          0.057
+        ],
+        "calibration_error": 0.102
+      },
+      "measures": {
+        "average_rate": {
+          "brier": 0.1693,
+          "log_loss": 0.5243,
+          "alarms": 7,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "mean_forecast": 0.282,
+          "calibration": [
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 23,
+              "predicted": 0.275,
+              "observed": 0.261
+            },
+            {
+              "from": 0.3,
+              "to": 0.5,
+              "orders": 7,
+              "predicted": 0.308,
+              "observed": 0.0
+            }
+          ]
+        },
+        "last_ten": {
+          "brier": 0.1672,
+          "log_loss": 0.6326,
+          "alarms": 3,
+          "precision": 0.333,
+          "recall": 0.167,
+          "f1": 0.222,
+          "mean_forecast": 0.156,
+          "calibration": [
+            {
+              "from": 0,
+              "to": 0.15,
+              "orders": 14,
+              "predicted": 0.037,
+              "observed": 0.214
+            },
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 13,
+              "predicted": 0.201,
+              "observed": 0.154
+            },
+            {
+              "from": 0.5,
+              "to": 1,
+              "orders": 3,
+              "predicted": 0.519,
+              "observed": 0.333
+            }
+          ]
+        },
+        "baseline": {
+          "brier": 0.1594,
+          "log_loss": 0.4912,
+          "alarms": 3,
+          "precision": 0.333,
+          "recall": 0.167,
+          "f1": 0.222,
+          "mean_forecast": 0.215,
+          "calibration": [
+            {
+              "from": 0,
+              "to": 0.15,
+              "orders": 7,
+              "predicted": 0.11,
+              "observed": 0.0
+            },
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 20,
+              "predicted": 0.219,
+              "observed": 0.25
+            },
+            {
+              "from": 0.3,
+              "to": 0.5,
+              "orders": 3,
+              "predicted": 0.434,
+              "observed": 0.333
+            }
+          ]
+        },
+        "model": {
+          "brier": 0.1988,
+          "log_loss": 0.6223,
+          "alarms": 17,
+          "precision": 0.176,
+          "recall": 0.5,
+          "f1": 0.261,
+          "mean_forecast": 0.302,
+          "calibration": [
+            {
+              "from": 0,
+              "to": 0.15,
+              "orders": 4,
+              "predicted": 0.097,
+              "observed": 0.5
+            },
+            {
+              "from": 0.15,
+              "to": 0.3,
+              "orders": 9,
+              "predicted": 0.232,
+              "observed": 0.111
+            },
+            {
+              "from": 0.3,
+              "to": 0.5,
+              "orders": 15,
+              "predicted": 0.366,
+              "observed": 0.2
+            },
+            {
+              "from": 0.5,
+              "to": 1,
+              "orders": 2,
+              "predicted": 0.551,
+              "observed": 0.0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "simulated": [
+    {
+      "pattern": true,
+      "deliveries": 50,
+      "histories": 10,
+      "accepted": 0,
+      "median_improvement": 0.215,
+      "lowest_improvement": 0.093,
+      "highest_improvement": 0.327
+    },
+    {
+      "pattern": true,
+      "deliveries": 400,
+      "histories": 10,
+      "accepted": 10,
+      "median_improvement": 0.181,
+      "lowest_improvement": 0.142,
+      "highest_improvement": 0.29
+    },
+    {
+      "pattern": true,
+      "deliveries": 1200,
+      "histories": 10,
+      "accepted": 10,
+      "median_improvement": 0.196,
+      "lowest_improvement": 0.158,
+      "highest_improvement": 0.246
+    },
+    {
+      "pattern": false,
+      "deliveries": 50,
+      "histories": 10,
+      "accepted": 0,
+      "median_improvement": -0.125,
+      "lowest_improvement": -0.385,
+      "highest_improvement": 0.077
+    },
+    {
+      "pattern": false,
+      "deliveries": 400,
+      "histories": 10,
+      "accepted": 0,
+      "median_improvement": -0.042,
+      "lowest_improvement": -0.06,
+      "highest_improvement": -0.023
+    },
+    {
+      "pattern": false,
+      "deliveries": 1200,
+      "histories": 10,
+      "accepted": 0,
+      "median_improvement": -0.022,
+      "lowest_improvement": -0.041,
+      "highest_improvement": -0.014
+    }
+  ]
+}

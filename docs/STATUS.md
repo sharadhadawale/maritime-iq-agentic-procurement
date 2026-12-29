@@ -10,8 +10,8 @@ been measured.
 | P1 | Core ERP: onboarding, sync, procurement, accounting, vessels, portal | Complete ([results](P1-RESULTS.md)) |
 | P2 | Documents, OCR, review, duplicates, eligibility and scoring | Complete ([results](P2-RESULTS.md)) |
 | P3 | Hybrid RAG, read-only MCP, one LangGraph agent, model gateway | Complete ([results](P3-RESULTS.md)) |
-| P4 | Evaluation, safety, cost, observability, final documents | Complete; awaiting review |
-| P5 | Predictive ML (optional) | Not started. There is no real history to learn from |
+| P4 | Evaluation, safety, cost, observability, final documents | Complete |
+| P5 | Predicting late deliveries | Complete; awaiting review. [No-go for a trained model](PREDICTION.md); a baseline answers |
 
 ## Checks
 
@@ -19,10 +19,11 @@ Run on 29 December 2026: Windows 11, Docker 29.10.2, Python 3.13.17, Node.js 24.
 
 | Check | Result |
 |---|---|
-| Backend tests | 383 passed, 0 failed |
+| Backend tests | 408 passed, 0 failed |
 | Web app tests and production build | 18 passed; build passed |
 | `validate.ps1`: health, outages, recovery, trace, logs | 24 of 24 passed |
-| Demos of P1, P2 and P3 | Completed in 10.6 s, 24.0 s and 17.0 s |
+| Demos of P1, P2 and P3 | Completed in 10.9 s, 26.3 s and 17.3 s. Straight after a restart, P2 and P3 took 56.8 s and 39.1 s |
+| Demo of P5 | Completed; the trained model was refused, as expected |
 | Assistant and usage table in headless Chrome | Completed, with no browser errors |
 | `audit.ps1` | Python: 1 known problem, accepted (below). Web: none |
 
@@ -69,6 +70,7 @@ No automatic test fails. These measured results are weak, and are reported rathe
 | Fields in unseen document wordings | 12 of 77 missed. None was filled in wrongly |
 | Unanswerable development questions in the benchmark | 0 of 2 were left unanswered. The held-out ones: 4 of 4 |
 | Similar company names | "HC Marine Supplies" was not reported as similar |
+| A trained model for late deliveries | Refused for both clients. 25% worse for one; for the other, 11% better but possibly by chance |
 
 ### Not verified
 
@@ -86,9 +88,10 @@ No automatic test fails. These measured results are weak, and are reported rathe
 1. Measure the real model, and have people judge the answers.
 2. Real sign-in, TLS, secret store, backup: see the
    [deployment plan](DEPLOYMENT.md#what-production-would-need).
-3. New test questions by another author. The present ones are used up.
-4. A model as router, only for questions that no rule fits, if the first step shows a benefit.
-5. Shared MCP connections, if tool calls become a noticeable part of the time.
+3. Record when each order arrives. Without it, delivery scores and estimates never improve.
+4. New test questions by another author. The present ones are used up.
+5. A model as router, only for questions that no rule fits, if the first step shows a benefit.
+6. Shared MCP connections, if tool calls become a noticeable part of the time.
 
 ## Problems found and fixed during P4
 
@@ -105,6 +108,7 @@ No automatic test fails. These measured results are weak, and are reported rathe
 
 ## Known limitations
 
+- **The ERP does not record the arrival of a new order.** Its delivery history is the seeded one.
 - **The evaluation is small and has one author**, who also wrote the system.
 - **Unusual wording can take the wrong route**, and is then often not answered.
 - **Double negation and clever opinions pass the claim checker.** Their quote is always shown.

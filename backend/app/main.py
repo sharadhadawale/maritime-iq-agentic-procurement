@@ -81,7 +81,7 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
         await databases.close()
         app.state.tracer_provider.shutdown()
 
-    app = FastAPI(title="Maritime Agentic ERP", version="3.3.4", lifespan=lifespan)
+    app = FastAPI(title="Maritime Agentic ERP", version="3.3.5", lifespan=lifespan)
     app.state.databases = databases
     app.state.settings = settings
     app.state.model_gateway = build_gateway(settings, databases)

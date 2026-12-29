@@ -47,6 +47,8 @@ measured on one computer, with synthetic data and an offline model.
   measurement; it exposed four wrong ERP answers, which were fixed and are now regression tests.
 - Added OpenTelemetry tracing across API, agent, MCP server, worker and databases, and used load
   tests to find and fix a fault that hid older RFQs from the assistant.
+- Evaluated a scikit-learn model for late deliveries with walk-forward tests against a baseline and
+  acceptance limits fixed in advance; rejected it on 100 synthetic deliveries and kept the baseline.
 
 ## What not to say
 
@@ -55,6 +57,7 @@ measured on one computer, with synthetic data and an offline model.
 | "In production", "used by shipping companies" | It has only run on one computer |
 | "Cut AI cost by 45%" | Tokens were estimated, and no model was paid for |
 | "Claude answers with x% accuracy" | The real model has not been measured |
+| "Predicts late deliveries with machine learning" | The model was [refused](PREDICTION.md). A simple rate answers |
 | "Handles x users" | A laptop load test compares settings. It is not a capacity |
 | "Secure" or "penetration-tested" | The [security assessment](SECURITY.md) is the author's own |
 

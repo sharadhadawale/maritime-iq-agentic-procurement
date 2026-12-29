@@ -126,3 +126,16 @@ Claude fails or the daily limit is reached.
 
 **Consequences.** Every test can be repeated for free. The quality of a real model's answers is
 **not known** until the [prepared run](EVALUATION.md#run-it-with-the-real-claude-api) is done.
+
+## ADR-11: No trained model for late deliveries
+
+**Context.** P5 asked for machine learning, if the data supports it. Each client has 50 synthetic
+deliveries, about 11 of them late.
+
+**Decision.** The limits for accepting a model were committed before it was measured. It failed for
+both clients, so the supplier's own late rate answers, with its range.
+
+**Consequences.** Nothing has to be retrained or supervised. The training code stays and refuses by
+itself until there is enough history. The ERP must first record when orders arrive.
+
+**Rejected.** Pooling both clients' records: 100 instead of 50, but it breaks their separation.

@@ -25,6 +25,7 @@ Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
 | [Assistant modules](diagrams/16-assistant-modules.svg) | Low-level design of P3 |
 | [Evaluation](diagrams/17-evaluation.svg) | Input, process and output of the quality measurement |
 | [Observability](diagrams/18-observability.svg) | Low-level design of traces and usage numbers |
+| [Late deliveries](diagrams/19-delivery-prediction.svg) | Input, process and output of P5 |
 
 ## Three layers
 
@@ -32,7 +33,7 @@ Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
 |---|---|---|
 | Deterministic ERP core | P0 to P2 | Works fully with the other layers switched off |
 | Optional AI extension | P2 (one optional step), P3, P4 | Reads and explains. It cannot approve, pay, change bank details or create orders |
-| Future ML | P5 | Only if there is enough real history. The 100 synthetic purchases are not enough |
+| Predictive estimate | P5 | Information only. A simple baseline answers; the trained model [was refused](PREDICTION.md) |
 
 V3.2 planned two agents. V3.3 has one **Maritime Procurement Intelligence Agent**
 with both as modes, because they needed the same tools, permissions and limits.
@@ -389,3 +390,5 @@ The ten most important ones, with context and alternatives, are the
 26. **A refusal is better than a wrong answer.** The limit for answering by rules was chosen
     for few wrong answers, not for many right ones.
 27. **The trace viewer is optional.** No service waits for it.
+28. **No trained model is used.** It failed a rule that was fixed before it was measured. The
+    baseline answers, and no decision reads its estimate. See [P5](PREDICTION.md).

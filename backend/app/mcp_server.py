@@ -78,7 +78,7 @@ def build_server(settings: Settings, databases: Databases) -> MCPServer:
         "maritime-procurement",
         title="Maritime procurement (read-only)",
         instructions=INSTRUCTIONS,
-        version="3.3.4",
+        version="3.3.5",
         token_verifier=TokenCheck(settings),
         auth=AuthSettings(
             issuer_url="http://127.0.0.1:8000",

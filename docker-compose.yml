@@ -7,7 +7,7 @@ name: maritime-erp
 
 x-backend: &backend
   build: ./backend
-  image: maritime-erp-backend:3.3.4
+  image: maritime-erp-backend:3.3.5
   init: true
   mem_limit: 512m
   networks: [erp]
@@ -175,7 +175,7 @@ services:
   # The web app at http://localhost:4200. It passes /api and /health to the API.
   web:
     build: ./frontend
-    image: maritime-erp-web:3.3.4
+    image: maritime-erp-web:3.3.5
     ports: ["127.0.0.1:4200:8080"]
     networks: [erp]
     mem_limit: 128m
