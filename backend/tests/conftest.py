@@ -8,7 +8,17 @@ SECRET = "test-only-secret-" + "x" * 32
 
 
 def make_settings(**overrides) -> Settings:
-    values = {"environment": "test", "jwt_secret": SECRET, "model_provider": "mock"}
+    values = {
+        "environment": "test",
+        "jwt_secret": SECRET,
+        "model_provider": "mock",
+        "rabbitmq_password": "unit-test",
+        "jcds_password": "unit-test",
+        "registry_northstar_password": "unit-test",
+        "registry_bluewake_password": "unit-test",
+        "sql_northstar_password": "unit-test",
+        "sql_bluewake_password": "unit-test",
+    }
     return Settings(_env_file=None, **(values | overrides))
 
 

@@ -1,0 +1,57 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1020 634' width='1020' height='634' role='img' aria-labelledby='t d'>
+<title id='t'>Deployment: local Docker Compose</title><desc id='d'>All ports are bound to this computer only. This is not a production deployment.</desc>
+<defs><marker id='a' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0 8 4 0 8z' fill='#44525f'/></marker></defs>
+<rect width='1020' height='634' fill='#fff'/>
+<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>Deployment: local Docker Compose</text>
+<text x='40' y='58' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4c6272'>All ports are bound to this computer only. This is not a production deployment.</text>
+<rect x='24' y='82' width='232' height='362' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='99' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Windows host</text>
+<rect x='304' y='82' width='512' height='484' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='314' y='99' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Docker network: erp</text>
+<path d='M140.0 188 V232' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M240 271.0 H320' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M520 149.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M520 149.0 H560.0 V271.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M520 271.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M520 393.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='40' y='110' width='200' height='78' rx='6' fill='#eef1f4' stroke='#5b6b7a' stroke-width='1.5' stroke-dasharray=''/>
+<text x='140.0' y='146.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Browser</text>
+<text x='140.0' y='163.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>localhost:4200</text>
+<rect x='40' y='232' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='140.0' y='268.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Angular dev server</text>
+<text x='140.0' y='285.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Runs on Windows in P0</text>
+<rect x='40' y='354' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='140.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>.env</text>
+<text x='140.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Generated secrets,</text>
+<text x='140.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>ignored by Git</text>
+<rect x='320' y='232' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='420.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>api</text>
+<text x='420.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>127.0.0.1:8000; uses all</text>
+<text x='420.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>three stores on the right</text>
+<rect x='320' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='420.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>bootstrap</text>
+<text x='420.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Runs once, then exits.</text>
+<text x='420.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Only holder of admin logins</text>
+<rect x='320' y='354' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='420.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>worker</text>
+<text x='420.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>No open port</text>
+<text x='420.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>health check: heartbeat</text>
+<rect x='600' y='110' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>mongodb</text>
+<text x='700.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Replica set, accounts on</text>
+<text x='700.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>volume: mongo-secure-data</text>
+<rect x='600' y='232' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>sqlserver</text>
+<text x='700.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>SQL Server 2022</text>
+<text x='700.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>volume: sqlserver-data</text>
+<rect x='600' y='354' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>rabbitmq</text>
+<text x='700.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Durable queues</text>
+<text x='700.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>volume: rabbitmq-data</text>
+<rect x='600' y='476' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
+<text x='700.0' y='504.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>postgres (profile: ai)</text>
+<text x='700.0' y='521.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Off until P3</text>
+<text x='700.0' y='536.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>volume: postgres-data</text>
+<rect x='40' y='592' width='18' height='14' rx='3' fill='#e3effa' stroke='#1f5f99' stroke-dasharray=''/><text x='65' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Deterministic ERP core</text>
+<rect x='285' y='592' width='18' height='14' rx='3' fill='#e4f3ea' stroke='#26734d' stroke-dasharray=''/><text x='310' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Data store</text>
+<rect x='530' y='592' width='18' height='14' rx='3' fill='#eef1f4' stroke='#5b6b7a' stroke-dasharray=''/><text x='555' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Person or external party</text>
+<rect x='775' y='592' width='18' height='14' rx='3' fill='#f1e9fb' stroke='#6b3fa0' stroke-dasharray='6 4'/><text x='800' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Optional AI extension (P2 to P4)</text>
+</svg>

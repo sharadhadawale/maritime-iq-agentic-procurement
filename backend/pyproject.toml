@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maritime-erp-backend"
-version = "0.1.0"
+version = "3.3.0"
 description = "Maritime Agentic ERP - backend services"
 requires-python = ">=3.13"
 dependencies = [
@@ -15,17 +15,23 @@ dependencies = [
   "pymongo==4.20.3",
   "pyjwt==2.15.1",
   "opentelemetry-sdk==1.46.2",
+  "aio-pika==10.2.8",
+  "mssql-python==1.20.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "httpx==0.29.0", "ruff==0.17.8"]
+dev = ["pytest==9.2.0", "httpx==0.29.0", "ruff==0.17.8", "pymupdf==2.3"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
 
+[tool.setuptools.package-data]
+app = ["sql/*.sql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+markers = ["integration: needs the Docker Compose services"]
+addopts = "-q --strict-markers"
 
 [tool.ruff]
 line-length = 100
@@ -38,4 +44,5 @@ select = ["E", "F", "I", "B", "UP", "S"]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
 
 [tool.ruff.lint.per-file-ignores]
+"app/bootstrap.py" = ["S608"]
 "tests/*" = ["S101", "S105", "S106"]

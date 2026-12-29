@@ -1,40 +1,63 @@
-# Local development services. Every port is bound to this computer only.
+# Local deployment. Every port is bound to this computer only.
+#
+# JCDS and the two client registries are separate MongoDB databases with
+# separate accounts; the ERP API is the only service that reads them.
 name: maritime-erp
+
+x-backend: &backend
+  build: ./backend
+  image: maritime-erp-backend:3.3.0
+  init: true
+  mem_limit: 512m
+  networks: [erp]
+
+x-app-environment: &app-environment
+  ERP_ENVIRONMENT: ${ERP_ENVIRONMENT:-production}
+  ERP_MONGO_HOST: mongodb
+  ERP_SQLSERVER_HOST: sqlserver
+  ERP_SQLSERVER_TRUST_CERTIFICATE: "true"
+  ERP_RABBITMQ_HOST: rabbitmq
+  ERP_JCDS_PASSWORD: ${ERP_JCDS_PASSWORD:?Run scripts/setup.ps1 first}
+  ERP_REGISTRY_NORTHSTAR_PASSWORD: ${ERP_REGISTRY_NORTHSTAR_PASSWORD:?Run scripts/setup.ps1 first}
+  ERP_REGISTRY_BLUEWAKE_PASSWORD: ${ERP_REGISTRY_BLUEWAKE_PASSWORD:?Run scripts/setup.ps1 first}
+  ERP_SQL_NORTHSTAR_PASSWORD: ${ERP_SQL_NORTHSTAR_PASSWORD:?Run scripts/setup.ps1 first}
+  ERP_SQL_BLUEWAKE_PASSWORD: ${ERP_SQL_BLUEWAKE_PASSWORD:?Run scripts/setup.ps1 first}
+
+x-runtime-environment: &runtime-environment
+  <<: *app-environment
+  ERP_JWT_SECRET: ${ERP_JWT_SECRET:?Run scripts/setup.ps1 first}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Run scripts/setup.ps1 first}
 
 services:
   mongodb:
     image: mongo:8.0
-    # A replica set is needed for the transactions used from P1 onwards.
-    # No authentication: local development only, never deploy this as it is.
-    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    # A replica set is needed for transactions. With accounts switched on it also
+    # needs a key file, which is written here from the environment.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        printf '%s' "$$MONGO_KEYFILE_SECRET" > /tmp/keyfile
+        chmod 400 /tmp/keyfile && chown mongodb:mongodb /tmp/keyfile
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/keyfile --bind_ip_all
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Run scripts/setup.ps1 first}
+      MONGO_KEYFILE_SECRET: ${MONGO_KEYFILE_SECRET:?Run scripts/setup.ps1 first}
     ports: ["127.0.0.1:27017:27017"]
-    volumes: ["mongo-data:/data/db"]
+    volumes: ["mongo-secure-data:/data/db"]
+    networks: [erp]
     mem_limit: 1g
     healthcheck:
       test:
-        - CMD
-        - mongosh
-        - --quiet
-        - --eval
-        - "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)"
+        - CMD-SHELL
+        - >-
+          mongosh --quiet -u root -p "$$MONGO_INITDB_ROOT_PASSWORD" --eval
+          "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) };
+          if (!db.hello().isWritablePrimary) quit(1)"
       interval: 10s
       timeout: 10s
       retries: 12
-
-  rabbitmq:
-    image: rabbitmq:4-management
-    hostname: rabbitmq
-    environment:
-      RABBITMQ_DEFAULT_USER: erp
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Run scripts/setup.ps1 first}
-    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
-    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
-    mem_limit: 512m
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
 
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -45,6 +68,7 @@ services:
       MSSQL_MEMORY_LIMIT_MB: "2048"
     ports: ["127.0.0.1:1433:1433"]
     volumes: ["sqlserver-data:/var/opt/mssql"]
+    networks: [erp]
     mem_limit: 3g
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b"]
@@ -53,7 +77,68 @@ services:
       retries: 12
       start_period: 30s
 
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: erp
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Run scripts/setup.ps1 first}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    networks: [erp]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  # Creates the databases, restricted accounts and fictional data, then exits.
+  bootstrap:
+    <<: *backend
+    command: ["python", "-m", "app.bootstrap"]
+    environment:
+      <<: *app-environment
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Run scripts/setup.ps1 first}
+      SQLSERVER_PASSWORD: ${SQLSERVER_PASSWORD:?Run scripts/setup.ps1 first}
+    depends_on:
+      mongodb: { condition: service_healthy }
+      sqlserver: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    environment: *runtime-environment
+    ports: ["127.0.0.1:8000:8000"]
+    restart: unless-stopped
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health/live', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *runtime-environment
+      ERP_WORKER_HEARTBEAT_FILE: /tmp/worker-alive
+    restart: unless-stopped
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time,sys; sys.exit(time.time()-os.path.getmtime('/tmp/worker-alive') > 15)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Not needed until P3: docker compose --profile ai up -d
   postgres:
+    profiles: [ai]
     image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: erp
@@ -63,6 +148,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    networks: [erp]
     mem_limit: 512m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U erp -d knowledge"]
@@ -70,8 +156,11 @@ services:
       timeout: 5s
       retries: 10
 
+networks:
+  erp:
+
 volumes:
-  mongo-data:
+  mongo-secure-data:
   rabbitmq-data:
   sqlserver-data:
   postgres-data:

@@ -1,0 +1,78 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 756' width='1120' height='756' role='img' aria-labelledby='t d'>
+<title id='t'>Maritime Agentic ERP V3.3: master architecture</title><desc id='d'>Target design. The ERP core works without the AI extension or ML.</desc>
+<defs><marker id='a' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0 8 4 0 8z' fill='#44525f'/></marker></defs>
+<rect width='1120' height='756' fill='#fff'/>
+<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>Maritime Agentic ERP V3.3: master architecture</text>
+<text x='40' y='58' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4c6272'>Target design. The ERP core works without the AI extension or ML.</text>
+<rect x='24' y='82' width='232' height='362' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='99' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Channels</text>
+<rect x='304' y='82' width='792' height='362' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='314' y='99' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Deterministic ERP core</text>
+<rect x='304' y='448' width='792' height='240' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='314' y='465' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Optional: AI extension and ML</text>
+<path d='M240 149.0 H320' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M240 271.0 H280.0 V149.0 H320' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M420.0 188 V354' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M520 149.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M700.0 188 V232' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M700.0 310 V354' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M800 393.0 H840.0 V271.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M800 393.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M520 515.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M800 515.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M420.0 554 V598' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M700.0 554 V598' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<rect x='40' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='140.0' y='146.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Angular web app</text>
+<text x='140.0' y='163.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Client staff, JCDS verifiers</text>
+<rect x='40' y='232' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='140.0' y='268.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Supplier Portal</text>
+<text x='140.0' y='285.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>One view of all clients</text>
+<rect x='320' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='420.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>ERP API (FastAPI)</text>
+<text x='420.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Sign-in, tenant and</text>
+<text x='420.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>role checks</text>
+<rect x='320' y='354' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='420.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>JCDS</text>
+<text x='420.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Common supplier data,</text>
+<text x='420.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>requests, portal</text>
+<rect x='600' y='110' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Client registries</text>
+<text x='700.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>One MongoDB database</text>
+<text x='700.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>per client</text>
+<rect x='600' y='232' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>RabbitMQ</text>
+<text x='700.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Outbox events, retry,</text>
+<text x='700.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>dead-letter queue</text>
+<rect x='600' y='354' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='390.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Sync worker</text>
+<text x='700.0' y='407.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Idempotent projections</text>
+<rect x='880' y='232' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='980.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>SQL Server</text>
+<text x='980.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Procurement, Accounting:</text>
+<text x='980.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>one database per client</text>
+<rect x='880' y='354' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='980.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Vessel stores</text>
+<text x='980.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Assigned suppliers only</text>
+<text x='980.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>(simulated)</text>
+<rect x='320' y='476' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
+<text x='420.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Decision router</text>
+<text x='420.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Rules and SQL first</text>
+<rect x='600' y='476' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
+<text x='700.0' y='504.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Procurement Intelligence</text>
+<text x='700.0' y='521.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Agent: exactly one,</text>
+<text x='700.0' y='536.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>bounded by LangGraph</text>
+<rect x='880' y='476' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
+<text x='980.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Model gateway</text>
+<text x='980.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Claude or mock</text>
+<rect x='320' y='598' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
+<text x='420.0' y='634.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>MCP tools</text>
+<text x='420.0' y='651.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Read-only ERP facts</text>
+<rect x='600' y='598' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
+<text x='700.0' y='634.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Hybrid RAG</text>
+<text x='700.0' y='651.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>PostgreSQL + pgvector</text>
+<rect x='880' y='598' width='200' height='78' rx='6' fill='#fdf0dc' stroke='#9a5b00' stroke-width='1.5' stroke-dasharray='2 4'/>
+<text x='980.0' y='634.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>Predictive ML</text>
+<text x='980.0' y='651.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Only with enough history</text>
+<rect x='40' y='714' width='18' height='14' rx='3' fill='#e3effa' stroke='#1f5f99' stroke-dasharray=''/><text x='65' y='726' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Deterministic ERP core</text>
+<rect x='285' y='714' width='18' height='14' rx='3' fill='#e4f3ea' stroke='#26734d' stroke-dasharray=''/><text x='310' y='726' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Data store</text>
+<rect x='530' y='714' width='18' height='14' rx='3' fill='#f1e9fb' stroke='#6b3fa0' stroke-dasharray='6 4'/><text x='555' y='726' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Optional AI extension (P2 to P4)</text>
+<rect x='775' y='714' width='18' height='14' rx='3' fill='#fdf0dc' stroke='#9a5b00' stroke-dasharray='2 4'/><text x='800' y='726' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Future ML (P5)</text>
+</svg>

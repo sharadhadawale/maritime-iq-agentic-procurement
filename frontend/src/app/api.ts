@@ -21,7 +21,7 @@ export interface Session {
 }
 export interface Readiness {
   status: 'ready' | 'not_ready';
-  dependencies: { name: string; status: 'up' | 'down'; check: 'ping' | 'tcp' }[];
+  dependencies: { name: string; status: 'up' | 'down'; check: 'login' }[];
 }
 
 @Injectable({ providedIn: 'root' })

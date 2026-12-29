@@ -4,7 +4,6 @@ The client chosen in the UI is only a request. It is honoured only when the
 signed token lists that client.
 """
 
-import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -14,10 +13,11 @@ from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.config import Settings
+from app.demo_data import CLIENTS, DemoUser
 from app.errors import AppError
+from app.tenancy import TenantContext
 
 ALGORITHM, ISSUER, AUDIENCE = "HS256", "maritime-erp", "maritime-erp-api"
-_CLIENT_ID = re.compile(r"[a-z][a-z0-9]{2,30}")
 _bearer = HTTPBearer(auto_error=False)
 
 
@@ -26,39 +26,20 @@ class Principal:
     user_id: str
     roles: frozenset[str]
     clients: frozenset[str]
-
-
-@dataclass(frozen=True)
-class TenantContext:
-    """The only source of tenant-specific database names and cache keys."""
-
-    client_id: str
-
-    def __post_init__(self):
-        if not _CLIENT_ID.fullmatch(self.client_id):
-            raise ValueError("invalid client id")
-
-    @property
-    def registry_database(self) -> str:
-        return f"registry_{self.client_id}"
-
-    def cache_key(self, *parts: str) -> str:
-        # Length prefixes stop ("a:b", "c") and ("a", "b:c") sharing a key.
-        return f"tenant:{self.client_id}:" + "|".join(f"{len(p)}:{p}" for p in parts)
+    supplier_id: str | None = None
 
 
 def request_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def issue_token(
-    settings: Settings, user_id: str, roles: tuple[str, ...], clients: tuple[str, ...]
-) -> str:
+def issue_token(settings: Settings, user_id: str, user: DemoUser) -> str:
     now = datetime.now(UTC)
     claims = {
         "sub": user_id,
-        "roles": list(roles),
-        "clients": list(clients),
+        "roles": list(user.roles),
+        "clients": list(user.clients),
+        "supplier_id": user.supplier_id,
         "iss": ISSUER,
         "aud": AUDIENCE,
         "iat": now,
@@ -84,7 +65,30 @@ def current_principal(
         )
     except jwt.PyJWTError as exc:
         raise AppError(401, "invalid_token", "Your session is invalid or has expired.") from exc
-    return Principal(claims["sub"], frozenset(claims["roles"]), frozenset(claims["clients"]))
+    return Principal(
+        claims["sub"],
+        frozenset(claims["roles"]),
+        frozenset(claims["clients"]),
+        claims.get("supplier_id"),
+    )
+
+
+def require_role(*allowed: str):
+    def check(principal: Annotated[Principal, Depends(current_principal)]) -> Principal:
+        if not principal.roles & set(allowed):
+            raise AppError(403, "role_not_allowed", "Your role does not allow this.")
+        return principal
+
+    return check
+
+
+def current_supplier(
+    principal: Annotated[Principal, Depends(require_role("supplier"))],
+) -> str:
+    """The supplier comes only from the signed token, never from the request."""
+    if not principal.supplier_id:
+        raise AppError(403, "supplier_not_linked", "Your account is not linked to a supplier.")
+    return principal.supplier_id
 
 
 def current_tenant(
@@ -95,7 +99,7 @@ def current_tenant(
     if not x_client_id:
         raise AppError(400, "client_required", "Choose a client first.")
     # Unknown and unauthorized clients look the same, so names cannot be probed.
-    if x_client_id not in principal.clients:
+    if x_client_id not in principal.clients & set(CLIENTS):
         raise AppError(403, "client_not_authorized", "You do not have access to this client.")
     request.state.client_id = x_client_id
     return TenantContext(x_client_id)

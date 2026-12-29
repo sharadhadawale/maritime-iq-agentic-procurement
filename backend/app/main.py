@@ -1,11 +1,13 @@
 """API entry point: uvicorn --factory app.main:create_app"""
 
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Response
 from pydantic import BaseModel
 
 from app.config import Settings, get_settings
+from app.databases import Databases
 from app.demo_data import CLIENTS, USERS
 from app.errors import AppError, install_error_handlers
 from app.health import Readiness, check_readiness, default_checks
@@ -17,11 +19,12 @@ from app.observability import (
 )
 from app.security import (
     Principal,
-    TenantContext,
     current_principal,
     current_tenant,
     issue_token,
 )
+from app.suppliers import router as supplier_router
+from app.tenancy import TenantContext
 
 
 class Client(BaseModel):
@@ -52,13 +55,21 @@ class Token(BaseModel):
 def create_app(settings: Settings | None = None, checks: dict | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
-    app = FastAPI(title="Maritime Agentic ERP", version="0.1.0")
+    databases = Databases(settings)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+        await databases.close()
+
+    app = FastAPI(title="Maritime Agentic ERP", version="3.3.0", lifespan=lifespan)
+    app.state.databases = databases
     app.state.settings = settings
     app.state.model_provider = build_model_provider(settings)
     app.state.tracer_provider = build_tracer_provider(settings.otel_console)
     install_error_handlers(app)
     install_request_middleware(app, app.state.tracer_provider)
-    dependency_checks = default_checks(settings) if checks is None else checks
+    dependency_checks = default_checks(settings, databases) if checks is None else checks
 
     @app.get("/health/live", tags=["health"])
     async def live() -> dict[str, str]:
@@ -78,8 +89,6 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
 
     @app.get("/api/v1/client-context", tags=["identity"])
     async def client_context(tenant: Annotated[TenantContext, Depends(current_tenant)]) -> Client:
-        if tenant.client_id not in CLIENTS:
-            raise AppError(403, "client_not_authorized", "You do not have access to this client.")
         return Client(id=tenant.client_id, name=CLIENTS[tenant.client_id])
 
     if settings.environment in ("local", "test"):
@@ -94,8 +103,7 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
             user = USERS.get(login.user_id)
             if user is None:
                 raise AppError(404, "unknown_demo_user", "That demo user does not exist.")
-            return Token(
-                access_token=issue_token(settings, login.user_id, user.roles, user.clients)
-            )
+            return Token(access_token=issue_token(settings, login.user_id, user))
 
+    app.include_router(supplier_router)
     return app

@@ -1,0 +1,331 @@
+"""Draws every architecture diagram: python docs/diagrams/generate.py
+
+Boxes sit on a grid (column, row). Colour shows what each part belongs to.
+"""
+
+from html import escape
+from pathlib import Path
+
+OUT = Path(__file__).parent
+W, H, GX, GY, LEFT, TOP = 200, 78, 80, 44, 40, 110
+STYLES = {
+    "core": ("#e3effa", "#1f5f99", "", "Deterministic ERP core"),
+    "store": ("#e4f3ea", "#26734d", "", "Data store"),
+    "ext": ("#eef1f4", "#5b6b7a", "", "Person or external party"),
+    "ai": ("#f1e9fb", "#6b3fa0", "6 4", "Optional AI extension (P2 to P4)"),
+    "ml": ("#fdf0dc", "#9a5b00", "2 4", "Future ML (P5)"),
+}
+FONT = "font-family='Segoe UI, Arial, sans-serif'"
+
+
+class Diagram:
+    def __init__(self, name: str, title: str, note: str):
+        self.name, self.title, self.note = name, title, note
+        self.boxes, self.edges, self.zones = {}, [], []
+
+    def box(self, key, col, row, title, *lines, kind="core"):
+        x, y = LEFT + col * (W + GX), TOP + row * (H + GY)
+        self.boxes[key] = (x, y, title, lines, kind)
+        return self
+
+    def zone(self, label, c1, r1, c2, r2):
+        x, y = LEFT + c1 * (W + GX) - 16, TOP + r1 * (H + GY) - 28
+        width = (c2 - c1) * (W + GX) + W + 32
+        height = (r2 - r1) * (H + GY) + H + 40
+        self.zones.append((x, y, width, height, label))
+        return self
+
+    def edge(self, a, b, label="", dashed=False, both=False):
+        self.edges.append((a, b, label, dashed, both))
+        return self
+
+    def _path(self, a, b):
+        ax, ay, bx, by = *self.boxes[a][:2], *self.boxes[b][:2]
+        if ax == bx:  # same column: straight down or up
+            x = ax + W / 2
+            start, end = (ay + H, by) if by > ay else (ay, by + H)
+            return f"M{x} {start} V{end}", (x + 6, (start + end) / 2 + 4, "start")
+        right = bx > ax
+        start, end = (ax + W, bx) if right else (ax, bx + W)
+        y1, y2 = ay + H / 2, by + H / 2
+        if y1 == y2:
+            return f"M{start} {y1} H{end}", ((start + end) / 2, y1 - 6, "middle")
+        # Turn in the gap beside the target, so lines do not cross boxes between.
+        mid = end - GX / 2 if right else end + GX / 2
+        return f"M{start} {y1} H{mid} V{y2} H{end}", (mid, y2 - 6, "middle")
+
+    def save(self):
+        kinds = [k for k in STYLES if any(b[4] == k for b in self.boxes.values())]
+        width = max([b[0] + W for b in self.boxes.values()] + [LEFT + len(kinds) * 245 - 40]) + 40
+        bottom = max(b[1] + H for b in self.boxes.values())
+        height = bottom + 80
+        o = [
+            f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {width} {height}' "
+            f"width='{width}' height='{height}' role='img' aria-labelledby='t d'>",
+            f"<title id='t'>{escape(self.title)}</title><desc id='d'>{escape(self.note)}</desc>",
+            "<defs><marker id='a' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' "
+            "markerHeight='7' orient='auto-start-reverse'><path d='M0 0 8 4 0 8z' "
+            "fill='#44525f'/></marker></defs>",
+            f"<rect width='{width}' height='{height}' fill='#fff'/>",
+            f"<text x='{LEFT}' y='36' {FONT} font-size='21' font-weight='600' "
+            f"fill='#14283a'>{escape(self.title)}</text>",
+            f"<text x='{LEFT}' y='58' {FONT} font-size='13' fill='#4c6272'>"
+            f"{escape(self.note)}</text>",
+        ]
+        for x, y, w, h, label in self.zones:
+            o.append(
+                f"<rect x='{x}' y='{y}' width='{w}' height='{h}' rx='8' fill='#fafbfc' "
+                f"stroke='#b9c5ce'/><text x='{x + 10}' y='{y + 17}' {FONT} font-size='12' "
+                f"font-weight='600' fill='#4c6272'>{escape(label)}</text>"
+            )
+        labels = []
+        for a, b, label, dashed, both in self.edges:
+            path, (x, y, anchor) = self._path(a, b)
+            o.append(
+                f"<path d='{path}' fill='none' stroke='#44525f' stroke-width='1.4' "
+                f"marker-end='url(#a)'{' marker-start="url(#a)"' if both else ''}"
+                f"{' stroke-dasharray="5 4"' if dashed else ''}/>"
+            )
+            if label:
+                labels.append(
+                    f"<text x='{x}' y='{y}' {FONT} font-size='11' text-anchor='{anchor}' "
+                    f"fill='#14283a' stroke='#fff' stroke-width='3' paint-order='stroke'>"
+                    f"{escape(label)}</text>"
+                )
+        for x, y, title, lines, kind in self.boxes.values():
+            fill, line, dash, _ = STYLES[kind]
+            o.append(
+                f"<rect x='{x}' y='{y}' width='{W}' height='{H}' rx='6' fill='{fill}' "
+                f"stroke='{line}' stroke-width='1.5' stroke-dasharray='{dash}'/>"
+            )
+            first = y + H / 2 + 5 - len(lines) * 8
+            o.append(
+                f"<text x='{x + W / 2}' y='{first}' {FONT} font-size='13.5' font-weight='600' "
+                f"text-anchor='middle' fill='#14283a'>{escape(title)}</text>"
+            )
+            for i, text in enumerate(lines):
+                o.append(
+                    f"<text x='{x + W / 2}' y='{first + 17 + i * 15}' {FONT} font-size='11.5' "
+                    f"text-anchor='middle' fill='#33475a'>{escape(text)}</text>"
+                )
+        for i, kind in enumerate(kinds):
+            fill, line, dash, label = STYLES[kind]
+            x = LEFT + i * 245
+            o.append(
+                f"<rect x='{x}' y='{bottom + 38}' width='18' height='14' rx='3' fill='{fill}' "
+                f"stroke='{line}' stroke-dasharray='{dash}'/><text x='{x + 25}' "
+                f"y='{bottom + 50}' {FONT} font-size='12' fill='#33475a'>{escape(label)}</text>"
+            )
+        o.append("</svg>\n")
+        (OUT / f"{self.name}.svg").write_text("\n".join(o), encoding="utf-8", newline="\n")
+
+
+def main():
+    d = Diagram("00-master-architecture", "Maritime Agentic ERP V3.3: master architecture",
+                "Target design. The ERP core works without the AI extension or ML.")
+    d.zone("Channels", 0, 0, 0, 2).zone("Deterministic ERP core", 1, 0, 3, 2)
+    d.zone("Optional: AI extension and ML", 1, 3, 3, 4)
+    d.box("ui", 0, 0, "Angular web app", "Client staff, JCDS verifiers")
+    d.box("portal", 0, 1, "Supplier Portal", "One view of all clients")
+    d.box("api", 1, 0, "ERP API (FastAPI)", "Sign-in, tenant and", "role checks")
+    d.box("jcds", 1, 2, "JCDS", "Common supplier data,", "requests, portal", kind="store")
+    d.box("reg", 2, 0, "Client registries", "One MongoDB database", "per client", kind="store")
+    d.box("mq", 2, 1, "RabbitMQ", "Outbox events, retry,", "dead-letter queue")
+    d.box("worker", 2, 2, "Sync worker", "Idempotent projections")
+    d.box("sql", 3, 1, "SQL Server", "Procurement, Accounting:", "one database per client",
+          kind="store")
+    d.box("vessel", 3, 2, "Vessel stores", "Assigned suppliers only", "(simulated)", kind="store")
+    d.box("router", 1, 3, "Decision router", "Rules and SQL first", kind="ai")
+    d.box("agent", 2, 3, "Procurement Intelligence", "Agent: exactly one,", "bounded by LangGraph",
+          kind="ai")
+    d.box("gateway", 3, 3, "Model gateway", "Claude or mock", kind="ai")
+    d.box("mcp", 1, 4, "MCP tools", "Read-only ERP facts", kind="ai")
+    d.box("rag", 2, 4, "Hybrid RAG", "PostgreSQL + pgvector", kind="ai")
+    d.box("ml", 3, 4, "Predictive ML", "Only with enough history", kind="ml")
+    d.edge("ui", "api").edge("portal", "api").edge("api", "jcds").edge("api", "reg")
+    d.edge("reg", "mq", "outbox").edge("mq", "worker").edge("worker", "sql")
+    d.edge("worker", "vessel").edge("router", "agent").edge("agent", "gateway")
+    d.edge("router", "mcp").edge("agent", "rag")
+    d.save()
+
+    d = Diagram("01-system-context", "System context",
+                "Who uses the platform and what it connects to. All parties are fictional.")
+    d.box("staff", 0, 0, "Client staff", "Northstar, BlueWake", kind="ext")
+    d.box("verifier", 0, 1, "JCDS verifier", "Checks and approves", kind="ext")
+    d.box("supplier", 0, 2, "Supplier user", "Sees own requests only", kind="ext")
+    d.box("erp", 1, 1, "Maritime Agentic ERP", "Onboarding, compliance,", "procurement")
+    d.box("vessels", 2, 0, "Vessels", "Receive assigned suppliers", "(simulated)", kind="ext")
+    d.box("bank", 2, 1, "Finance approver", "Verifies bank details", kind="ext")
+    d.box("claude", 2, 2, "Claude API", "Selective use from P3", kind="ai")
+    d.edge("staff", "erp").edge("verifier", "erp").edge("supplier", "erp")
+    d.edge("erp", "vessels").edge("erp", "bank", both=True).edge("erp", "claude", dashed=True)
+    d.save()
+
+    d = Diagram("02-data-flow", "Complete data flow",
+                "One supplier journey. The contact card is saved in the registry before any sync.")
+    d.box("request", 0, 0, "1. Registration request", "Raised by a client")
+    d.box("verify", 1, 0, "2. JCDS verification", "Authorised person decides")
+    d.box("profile", 2, 0, "3. Approved profile", "Copied to that client", kind="store")
+    d.box("card", 3, 0, "4. Contact card", "Contacts, finance, vessels", kind="store")
+    d.box("outbox", 3, 1, "5. Outbox event", "Same transaction as card", kind="store")
+    d.box("worker", 2, 1, "6. Sync worker", "Validate, deduplicate")
+    d.box("proc", 1, 1, "7a. Procurement", "Supplier master", kind="store")
+    d.box("acct", 1, 2, "7b. Accounting", "Bank details, once verified", kind="store")
+    d.box("receipts", 0, 1, "8. Target receipts", "Both must succeed")
+    d.box("vessels", 0, 2, "9. Assigned vessels", "Permitted details only", kind="store")
+    d.box("orders", 2, 2, "10. RFQ and PO", "Created by authorised staff")
+    d.box("portal", 3, 2, "11. Supplier Portal", "Supplier's own requests")
+    d.edge("request", "verify").edge("verify", "profile").edge("profile", "card")
+    d.edge("card", "outbox").edge("outbox", "worker").edge("worker", "proc")
+    d.edge("worker", "acct").edge("proc", "receipts").edge("receipts", "vessels")
+    d.edge("orders", "portal")
+    d.save()
+
+    d = Diagram("03-high-level-design", "High-level design",
+                "Core (built in P1), AI extension (P2 to P4) and ML (P5) are separate layers.")
+    d.zone("ERP core: works on its own", 0, 0, 3, 2).zone("Optional: may be switched off", 0, 3, 3, 4)
+    d.box("web", 0, 0, "Angular web app")
+    d.box("api", 1, 0, "ERP API", "FastAPI modules")
+    d.box("onb", 2, 0, "Onboarding", "JCDS and registry")
+    d.box("buy", 3, 0, "Procurement", "RFQ, quote, PO")
+    d.box("mongo", 1, 1, "MongoDB", "JCDS, one registry each", kind="store")
+    d.box("mq", 2, 1, "RabbitMQ")
+    d.box("fin", 3, 1, "Accounting", "Bank verification")
+    d.box("worker", 2, 2, "Sync worker")
+    d.box("sql", 3, 2, "SQL Server", "One database per client", kind="store")
+    d.box("route", 0, 3, "Decision router", "Rules and SQL first", kind="ai")
+    d.box("mcp", 1, 3, "MCP tools", "Read-only", kind="ai")
+    d.box("agent", 2, 3, "One agent", "LangGraph", kind="ai")
+    d.box("gw", 3, 3, "Model gateway", "Claude or mock", kind="ai")
+    d.box("docs", 0, 4, "Document reading", "PyMuPDF, then OCR", kind="ai")
+    d.box("rag", 1, 4, "Hybrid RAG", "pgvector + full text", kind="ai")
+    d.box("eval", 2, 4, "Evaluation", "Accuracy, cost, latency", kind="ai")
+    d.box("ml", 3, 4, "Predictive ML", "Optional", kind="ml")
+    d.edge("web", "api").edge("api", "onb").edge("onb", "buy").edge("api", "mongo")
+    d.edge("mongo", "mq").edge("mq", "worker").edge("worker", "sql").edge("fin", "sql")
+    d.edge("route", "mcp").edge("mcp", "agent").edge("docs", "rag").edge("rag", "agent")
+    d.edge("agent", "gw").edge("agent", "eval")
+    d.save()
+
+    d = Diagram("04-low-level-design", "Low-level design: P0 modules",
+                "What exists today in backend/app and how a request or event moves through it.")
+    d.zone("API process", 0, 0, 3, 2).zone("Worker process", 0, 3, 3, 3)
+    d.box("main", 0, 0, "main.py", "Routes and start-up")
+    d.box("obs", 0, 1, "observability.py", "JSON logs, spans, IDs")
+    d.box("err", 0, 2, "errors.py", "One error format")
+    d.box("sec", 1, 0, "security.py", "Token, role, client", "and supplier checks")
+    d.box("ten", 1, 1, "tenancy.py", "Database names, users,", "cache keys")
+    d.box("health", 1, 2, "health.py", "Real sign-in checks")
+    d.box("sup", 2, 0, "suppliers.py", "Tenant-scoped reads")
+    d.box("elig", 2, 1, "eligibility.py", "Rules, no model")
+    d.box("db", 3, 0, "databases.py", "One account per database")
+    d.box("mongo", 3, 1, "MongoDB", kind="store")
+    d.box("sql", 3, 2, "SQL Server", kind="store")
+    d.box("mq", 0, 3, "messaging.py", "Queues and envelope")
+    d.box("work", 1, 3, "worker.py", "Retry and dead-letter")
+    d.box("inbox", 2, 3, "processed_events", "Each event counts once", kind="store")
+    d.box("seed", 3, 3, "bootstrap.py, seed.py", "Separate one-off job")
+    d.edge("main", "sec").edge("sec", "sup").edge("sec", "ten").edge("sup", "elig")
+    d.edge("sup", "db").edge("db", "mongo").edge("mq", "work").edge("work", "inbox")
+    d.save()
+
+    d = Diagram("05-deployment", "Deployment: local Docker Compose",
+                "All ports are bound to this computer only. This is not a production deployment.")
+    d.zone("Windows host", 0, 0, 0, 2).zone("Docker network: erp", 1, 0, 2, 3)
+    d.box("browser", 0, 0, "Browser", "localhost:4200", kind="ext")
+    d.box("ng", 0, 1, "Angular dev server", "Runs on Windows in P0")
+    d.box("env", 0, 2, ".env", "Generated secrets,", "ignored by Git", kind="store")
+    d.box("api", 1, 1, "api", "127.0.0.1:8000; uses all", "three stores on the right")
+    d.box("boot", 1, 0, "bootstrap", "Runs once, then exits.", "Only holder of admin logins")
+    d.box("worker", 1, 2, "worker", "No open port", "health check: heartbeat")
+    d.box("mongo", 2, 0, "mongodb", "Replica set, accounts on", "volume: mongo-secure-data",
+          kind="store")
+    d.box("sql", 2, 1, "sqlserver", "SQL Server 2022", "volume: sqlserver-data", kind="store")
+    d.box("mq", 2, 2, "rabbitmq", "Durable queues", "volume: rabbitmq-data", kind="store")
+    d.box("pg", 2, 3, "postgres (profile: ai)", "Off until P3", "volume: postgres-data", kind="ai")
+    d.edge("browser", "ng").edge("ng", "api").edge("boot", "mongo").edge("boot", "sql")
+    d.edge("api", "sql").edge("worker", "mq")
+    d.save()
+
+    d = Diagram("06-multi-tenant-databases", "Multi-tenant databases",
+                "Each account opens one database. Cross-client access is refused by the servers too.")
+    d.zone("Northstar Shipping", 0, 0, 2, 0).zone("JCDS: shared", 0, 1, 2, 1)
+    d.zone("BlueWake Maritime", 0, 2, 2, 2)
+    d.box("n", 0, 0, "Northstar context", "From the signed token")
+    d.box("nr", 1, 0, "registry_northstar", "MongoDB account:", "registry_northstar_app", kind="store")
+    d.box("ns", 2, 0, "erp_northstar", "SQL login:", "erp_northstar_app", kind="store")
+    d.box("j", 0, 1, "ERP API filter", "client_id or supplier_id", "on every JCDS query")
+    d.box("jd", 1, 1, "jcds", "MongoDB account:", "jcds_app", kind="store")
+    d.box("jp", 2, 1, "Portal copy", "No price, no vessel,", "no contact details", kind="store")
+    d.box("b", 0, 2, "BlueWake context", "From the signed token")
+    d.box("br", 1, 2, "registry_bluewake", "MongoDB account:", "registry_bluewake_app", kind="store")
+    d.box("bs", 2, 2, "erp_bluewake", "SQL login:", "erp_bluewake_app", kind="store")
+    d.edge("n", "nr").edge("nr", "ns", "events").edge("j", "jd").edge("jd", "jp")
+    d.edge("b", "br").edge("br", "bs", "events")
+    d.save()
+
+    d = Diagram("07-event-driven-integration", "Event-driven integration",
+                "Queues, retry and dead-letter work today. The outbox and projections arrive in P1.")
+    d.box("card", 0, 0, "Contact card + outbox", "One MongoDB transaction", "(P1)", kind="store")
+    d.box("pub", 1, 0, "Outbox publisher", "Waits for confirmation", "(P1)")
+    d.box("ex", 2, 0, "erp.events", "Durable topic exchange")
+    d.box("q", 3, 0, "sync.events", "Durable queue", kind="store")
+    d.box("w", 3, 1, "Sync worker", "Validates the envelope")
+    d.box("retry", 2, 1, "sync.retry", "Waits, then returns", kind="store")
+    d.box("dead", 3, 2, "sync.dead", "Kept for a person to review", kind="store")
+    d.box("inbox", 2, 2, "processed_events", "Ignores duplicates", kind="store")
+    d.box("proj", 1, 2, "SQL projections", "Versioned (P1)", kind="store")
+    d.box("rec", 0, 2, "Receipts", "Allow vessel sync (P1)", kind="store")
+    d.edge("card", "pub").edge("pub", "ex").edge("ex", "q").edge("q", "w")
+    d.edge("w", "retry", "temporary").edge("w", "dead", "permanent")
+    d.edge("w", "inbox").edge("inbox", "proj").edge("proj", "rec")
+    d.save()
+
+    d = Diagram("08-supplier-identity-mapping", "Supplier identity mapping",
+                "One shared identity, SUP-001. Each client keeps its own local key and private data.")
+    d.box("jcds", 0, 1, "JCDS supplier", "supplier_id: SUP-001", "shared identity", kind="store")
+    d.box("sub", 1, 1, "Subscriptions", "client_id + supplier_id", kind="store")
+    d.box("nl", 2, 0, "Northstar link and card", "SUP-001, vessels, finance", kind="store")
+    d.box("bl", 2, 2, "BlueWake link and card", "SUP-001, vessels, finance", kind="store")
+    d.box("nk", 3, 0, "Northstar SQL master", "supplier_key (local)", "jcds_supplier_id: SUP-001",
+          kind="store")
+    d.box("bk", 3, 2, "BlueWake SQL master", "supplier_key (local)", "jcds_supplier_id: SUP-001",
+          kind="store")
+    d.box("user", 0, 2, "Supplier user", "supplier_id in signed token", kind="ext")
+    d.box("portal", 1, 2, "Portal ownership check", "Token supplier only")
+    d.edge("jcds", "sub").edge("sub", "nl").edge("sub", "bl").edge("nl", "nk").edge("bl", "bk")
+    d.edge("user", "portal").edge("portal", "sub")
+    d.save()
+
+    d = Diagram("09-ai-decision-router", "AI decision router (design only, built in P3)",
+                "The cheapest reliable method answers first. AI never writes to the ERP.")
+    d.box("q", 0, 1, "Question", "User and client verified")
+    d.box("r", 1, 1, "Decision router", "Rules choose the route", kind="ai")
+    d.box("fact", 2, 0, "Exact fact", "SQL and rules through", "read-only MCP", kind="ai")
+    d.box("doc", 2, 1, "Document question", "Hybrid RAG, filtered by", "client", kind="ai")
+    d.box("refuse", 2, 2, "Action request", "Refused: approve, pay,", "bank change, create PO")
+    d.box("agent", 3, 1, "The one agent", "Only if reasoning is needed;", "limited steps and budget",
+          kind="ai")
+    d.box("ans", 4, 0, "Answer", "Facts with their source")
+    d.box("check", 4, 1, "Checks", "Citations, access, format", kind="ai")
+    d.box("human", 4, 2, "Person decides", "In the normal ERP screens", kind="ext")
+    d.edge("q", "r").edge("r", "fact").edge("r", "doc").edge("r", "refuse")
+    d.edge("fact", "ans").edge("doc", "agent").edge("agent", "check").edge("check", "ans")
+    d.edge("refuse", "human")
+    d.save()
+
+    d = Diagram("10-roadmap", "Phase-wise roadmap",
+                "Each phase starts only after the previous one is reviewed. Based on the V3.2 guide.")
+    d.box("p0", 0, 0, "P0 Foundation", "Architecture, isolation,", "test data")
+    d.box("p1", 1, 0, "P1 Core ERP", "Onboarding to PO and portal,", "with no AI")
+    d.box("p2", 2, 0, "P2 Documents", "Parsing, OCR, review", kind="ai")
+    d.box("p3", 2, 1, "P3 RAG, MCP, agent", "Router, one agent, Claude", kind="ai")
+    d.box("p4", 1, 1, "P4 Evaluation", "Accuracy, safety, cost", kind="ai")
+    d.box("p5", 0, 1, "P5 Predictive ML", "Optional, data permitting", kind="ml")
+    d.edge("p0", "p1").edge("p1", "p2").edge("p2", "p3").edge("p3", "p4")
+    d.edge("p4", "p5", dashed=True)
+    d.save()
+
+
+if __name__ == "__main__":
+    main()

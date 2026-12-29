@@ -1,0 +1,1564 @@
+{
+  "vessels": [
+    {
+      "vessel_id": "VSL-N1",
+      "client_id": "northstar",
+      "name": "MV Northern Ember"
+    },
+    {
+      "vessel_id": "VSL-N2",
+      "client_id": "northstar",
+      "name": "MV Polar Thistle"
+    },
+    {
+      "vessel_id": "VSL-B1",
+      "client_id": "bluewake",
+      "name": "MV Azure Finch"
+    },
+    {
+      "vessel_id": "VSL-B2",
+      "client_id": "bluewake",
+      "name": "MV Cobalt Heron"
+    }
+  ],
+  "suppliers": [
+    {
+      "supplier_id": "SUP-001",
+      "legal_name": "Harbour Crest Marine Supplies Ltd",
+      "country": "Singapore",
+      "category": "Pumps",
+      "tax_reference": "FICT-TAX-001",
+      "registration_number": "FICT-REG-001",
+      "certificate_expiry": "2031-06-30",
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    },
+    {
+      "supplier_id": "SUP-002",
+      "legal_name": "Blue Anchor Engine Parts GmbH",
+      "country": "Germany",
+      "category": "Engine spares",
+      "tax_reference": "FICT-TAX-002",
+      "registration_number": "FICT-REG-002",
+      "certificate_expiry": "2030-11-30",
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    },
+    {
+      "supplier_id": "SUP-003",
+      "legal_name": "Tidewater Safety Equipment BV",
+      "country": "Netherlands",
+      "category": "Safety",
+      "tax_reference": "FICT-TAX-003",
+      "registration_number": "FICT-REG-003",
+      "certificate_expiry": "2031-03-31",
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    },
+    {
+      "supplier_id": "SUP-004",
+      "legal_name": "Coral Bay Lubricants Pte",
+      "country": "Singapore",
+      "category": "Lubricants",
+      "tax_reference": "FICT-TAX-004",
+      "registration_number": "FICT-REG-004",
+      "certificate_expiry": "2025-09-30",
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    },
+    {
+      "supplier_id": "SUP-005",
+      "legal_name": "Iron Gull Ship Chandlers",
+      "country": "Panama",
+      "category": "Provisions",
+      "tax_reference": "FICT-TAX-005",
+      "registration_number": "FICT-REG-005",
+      "certificate_expiry": "2030-01-31",
+      "approval_status": "APPROVED",
+      "blacklisted": true,
+      "possible_duplicate_of": null,
+      "blacklisted_on": "2025-03-01"
+    },
+    {
+      "supplier_id": "SUP-006",
+      "legal_name": "Harbor Crest Marine Supply Limited",
+      "country": "Singapore",
+      "category": "Pumps",
+      "tax_reference": "FICT-TAX-006",
+      "registration_number": "FICT-REG-006",
+      "certificate_expiry": "2031-06-30",
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": "SUP-001"
+    },
+    {
+      "supplier_id": "SUP-007",
+      "legal_name": "Lantern Point Electronics",
+      "country": "Japan",
+      "category": "Navigation",
+      "tax_reference": null,
+      "registration_number": "FICT-REG-007",
+      "certificate_expiry": "2030-08-31",
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    },
+    {
+      "supplier_id": "SUP-008",
+      "legal_name": "Westquay Valves and Fittings",
+      "country": "United Kingdom",
+      "category": "Valves",
+      "tax_reference": "FICT-TAX-008",
+      "registration_number": "FICT-REG-008",
+      "certificate_expiry": "2030-12-31",
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    },
+    {
+      "supplier_id": "SUP-009",
+      "legal_name": "Silver Keel Paints",
+      "country": "Norway",
+      "category": "Coatings",
+      "tax_reference": "FICT-TAX-009",
+      "registration_number": "FICT-REG-009",
+      "certificate_expiry": "2031-01-31",
+      "approval_status": "PENDING",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    },
+    {
+      "supplier_id": "SUP-010",
+      "legal_name": "Polar Mast Rigging",
+      "country": "Canada",
+      "category": "Rigging",
+      "tax_reference": "FICT-TAX-010",
+      "registration_number": "FICT-REG-010",
+      "certificate_expiry": null,
+      "approval_status": "APPROVED",
+      "blacklisted": false,
+      "possible_duplicate_of": null
+    }
+  ],
+  "supplier_links": [
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_ids": [
+        "VSL-N1",
+        "VSL-N2"
+      ]
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_ids": [
+        "VSL-N1",
+        "VSL-N2"
+      ]
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_ids": [
+        "VSL-N1",
+        "VSL-N2"
+      ]
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_ids": [
+        "VSL-N1",
+        "VSL-N2"
+      ]
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-006",
+      "vessel_ids": [
+        "VSL-N1",
+        "VSL-N2"
+      ]
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-007",
+      "vessel_ids": [
+        "VSL-N1",
+        "VSL-N2"
+      ]
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-008",
+      "vessel_ids": [
+        "VSL-N1"
+      ]
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-010",
+      "vessel_ids": [
+        "VSL-N1",
+        "VSL-N2"
+      ]
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_ids": [
+        "VSL-B1",
+        "VSL-B2"
+      ]
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_ids": [
+        "VSL-B1",
+        "VSL-B2"
+      ]
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_ids": [
+        "VSL-B1",
+        "VSL-B2"
+      ]
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-005",
+      "vessel_ids": [
+        "VSL-B1",
+        "VSL-B2"
+      ]
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-008",
+      "vessel_ids": [
+        "VSL-B1"
+      ]
+    }
+  ],
+  "contact_cards": [
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "contact_name": "Contact 001 for Northstar",
+      "email": "northstar.sup001@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N001",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "contact_name": "Contact 002 for Northstar",
+      "email": "northstar.sup002@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N002",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "contact_name": "Contact 004 for Northstar",
+      "email": "northstar.sup004@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N004",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "contact_name": "Contact 005 for Northstar",
+      "email": "northstar.sup005@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N005",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-006",
+      "contact_name": "Contact 006 for Northstar",
+      "email": "northstar.sup006@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N006",
+        "status": "UNVERIFIED"
+      }
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-007",
+      "contact_name": "Contact 007 for Northstar",
+      "email": "northstar.sup007@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N007",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-008",
+      "contact_name": "Contact 008 for Northstar",
+      "email": "northstar.sup008@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N008",
+        "status": "UNVERIFIED"
+      }
+    },
+    {
+      "client_id": "northstar",
+      "supplier_id": "SUP-010",
+      "contact_name": "Contact 010 for Northstar",
+      "email": "northstar.sup010@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-N010",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "contact_name": "Contact 001 for Bluewake",
+      "email": "bluewake.sup001@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-B001",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "contact_name": "Contact 003 for Bluewake",
+      "email": "bluewake.sup003@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-B003",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "contact_name": "Contact 004 for Bluewake",
+      "email": "bluewake.sup004@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-B004",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-005",
+      "contact_name": "Contact 005 for Bluewake",
+      "email": "bluewake.sup005@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-B005",
+        "status": "VERIFIED"
+      }
+    },
+    {
+      "client_id": "bluewake",
+      "supplier_id": "SUP-008",
+      "contact_name": "Contact 008 for Bluewake",
+      "email": "bluewake.sup008@example.com",
+      "finance": {
+        "bank_reference": "FICT-BANK-B008",
+        "status": "VERIFIED"
+      }
+    }
+  ],
+  "registration_requests": [
+    {
+      "request_id": "REG-N001",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "legal_name": "Harbour Crest Marine Supplies Ltd",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-N002",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "legal_name": "Blue Anchor Engine Parts GmbH",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-N004",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "legal_name": "Coral Bay Lubricants Pte",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-N005",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "legal_name": "Iron Gull Ship Chandlers",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-N006",
+      "client_id": "northstar",
+      "supplier_id": "SUP-006",
+      "legal_name": "Harbor Crest Marine Supply Limited",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-N007",
+      "client_id": "northstar",
+      "supplier_id": "SUP-007",
+      "legal_name": "Lantern Point Electronics",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-N008",
+      "client_id": "northstar",
+      "supplier_id": "SUP-008",
+      "legal_name": "Westquay Valves and Fittings",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-N010",
+      "client_id": "northstar",
+      "supplier_id": "SUP-010",
+      "legal_name": "Polar Mast Rigging",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-B003",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "legal_name": "Tidewater Safety Equipment BV",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-B008",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-008",
+      "legal_name": "Westquay Valves and Fittings",
+      "status": "APPROVED"
+    },
+    {
+      "request_id": "REG-B009",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-009",
+      "legal_name": "Silver Keel Paints",
+      "status": "PENDING_VERIFICATION"
+    }
+  ],
+  "purchase_transactions": [
+    {
+      "transaction_id": "PT-0001",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-09-14",
+      "item": "Fuel injector nozzle",
+      "quantity": 11,
+      "unit_price": "449.38",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0002",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-07-01",
+      "item": "Cylinder oil drum",
+      "quantity": 8,
+      "unit_price": "696.25",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0003",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-10-02",
+      "item": "Pump seal kit",
+      "quantity": 9,
+      "unit_price": "244.61",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0004",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-10-23",
+      "item": "Pump seal kit",
+      "quantity": 9,
+      "unit_price": "257.51",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0005",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-10-22",
+      "item": "Fuel injector nozzle",
+      "quantity": 5,
+      "unit_price": "458.81",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0006",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-10-27",
+      "item": "Pump seal kit",
+      "quantity": 4,
+      "unit_price": "245.41",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0007",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-06-28",
+      "item": "Cylinder oil drum",
+      "quantity": 11,
+      "unit_price": "676.80",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0008",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-08-20",
+      "item": "Fire hose 20 m",
+      "quantity": 1,
+      "unit_price": "143.97",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0009",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-07-17",
+      "item": "Cooling water pump",
+      "quantity": 2,
+      "unit_price": "2001.02",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0010",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-07-25",
+      "item": "Cooling water pump",
+      "quantity": 6,
+      "unit_price": "1777.07",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0011",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-09-03",
+      "item": "Piston ring set",
+      "quantity": 6,
+      "unit_price": "1017.17",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0012",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-05-30",
+      "item": "Fire hose 20 m",
+      "quantity": 1,
+      "unit_price": "147.35",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0013",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-12-14",
+      "item": "Dry provisions pallet",
+      "quantity": 4,
+      "unit_price": "701.45",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0014",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-06-23",
+      "item": "Hydraulic oil drum",
+      "quantity": 8,
+      "unit_price": "554.25",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0015",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-11-11",
+      "item": "Dry provisions pallet",
+      "quantity": 12,
+      "unit_price": "742.02",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0016",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-06-24",
+      "item": "Fire hose 20 m",
+      "quantity": 8,
+      "unit_price": "158.82",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0017",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-01-30",
+      "item": "Dry provisions pallet",
+      "quantity": 7,
+      "unit_price": "747.48",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0018",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-01-21",
+      "item": "Immersion suit",
+      "quantity": 12,
+      "unit_price": "314.86",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0019",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-03-21",
+      "item": "Cylinder oil drum",
+      "quantity": 7,
+      "unit_price": "763.25",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0020",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-02-03",
+      "item": "Fire hose 20 m",
+      "quantity": 4,
+      "unit_price": "147.34",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0021",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-07-29",
+      "item": "Cylinder oil drum",
+      "quantity": 4,
+      "unit_price": "662.27",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0022",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-01-19",
+      "item": "Cylinder oil drum",
+      "quantity": 10,
+      "unit_price": "694.80",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0023",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-03-06",
+      "item": "Cylinder oil drum",
+      "quantity": 1,
+      "unit_price": "761.29",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0024",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-02-19",
+      "item": "Pump seal kit",
+      "quantity": 10,
+      "unit_price": "258.27",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0025",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-01-27",
+      "item": "Fuel injector nozzle",
+      "quantity": 2,
+      "unit_price": "442.75",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0026",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-02-08",
+      "item": "Hydraulic oil drum",
+      "quantity": 11,
+      "unit_price": "565.30",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0027",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-08-24",
+      "item": "Cooling water pump",
+      "quantity": 10,
+      "unit_price": "1823.71",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0028",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-04-17",
+      "item": "Cylinder oil drum",
+      "quantity": 6,
+      "unit_price": "688.18",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0029",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-02-19",
+      "item": "Dry provisions pallet",
+      "quantity": 9,
+      "unit_price": "730.07",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0030",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-12-28",
+      "item": "Pump seal kit",
+      "quantity": 7,
+      "unit_price": "246.22",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0031",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-08-07",
+      "item": "Piston ring set",
+      "quantity": 6,
+      "unit_price": "1026.88",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0032",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-02-25",
+      "item": "Cooling water pump",
+      "quantity": 2,
+      "unit_price": "1757.19",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0033",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-05-08",
+      "item": "Piston ring set",
+      "quantity": 5,
+      "unit_price": "1022.00",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0034",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2026-03-02",
+      "item": "Pump seal kit",
+      "quantity": 10,
+      "unit_price": "234.34",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0035",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-10-26",
+      "item": "Cylinder oil drum",
+      "quantity": 3,
+      "unit_price": "689.14",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0036",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-09-03",
+      "item": "Pump seal kit",
+      "quantity": 4,
+      "unit_price": "251.76",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0037",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-07-20",
+      "item": "Dry provisions pallet",
+      "quantity": 1,
+      "unit_price": "828.72",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0038",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-02-06",
+      "item": "Cylinder oil drum",
+      "quantity": 10,
+      "unit_price": "755.74",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0039",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-02-19",
+      "item": "Pump seal kit",
+      "quantity": 7,
+      "unit_price": "261.96",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0040",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-02-04",
+      "item": "Hydraulic oil drum",
+      "quantity": 5,
+      "unit_price": "543.59",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0041",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-07-05",
+      "item": "Piston ring set",
+      "quantity": 11,
+      "unit_price": "979.89",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0042",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-11-27",
+      "item": "Pump seal kit",
+      "quantity": 5,
+      "unit_price": "231.29",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0043",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-01-24",
+      "item": "Cooling water pump",
+      "quantity": 7,
+      "unit_price": "1823.91",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0044",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-05-06",
+      "item": "Pump seal kit",
+      "quantity": 2,
+      "unit_price": "259.06",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0045",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-07-29",
+      "item": "Dry provisions pallet",
+      "quantity": 2,
+      "unit_price": "835.89",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0046",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-01-11",
+      "item": "Hydraulic oil drum",
+      "quantity": 10,
+      "unit_price": "488.44",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0047",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-09-23",
+      "item": "Dry provisions pallet",
+      "quantity": 5,
+      "unit_price": "726.55",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0048",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-04-21",
+      "item": "Hydraulic oil drum",
+      "quantity": 11,
+      "unit_price": "502.94",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0049",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2024-06-29",
+      "item": "Cylinder oil drum",
+      "quantity": 8,
+      "unit_price": "676.65",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0050",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-02-09",
+      "item": "Pump seal kit",
+      "quantity": 5,
+      "unit_price": "242.42",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0051",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-10-30",
+      "item": "Piston ring set",
+      "quantity": 6,
+      "unit_price": "970.32",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0052",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2026-06-09",
+      "item": "Cooling water pump",
+      "quantity": 6,
+      "unit_price": "1791.64",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0053",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-01-01",
+      "item": "Hydraulic oil drum",
+      "quantity": 1,
+      "unit_price": "508.48",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0054",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-03-11",
+      "item": "Cooling water pump",
+      "quantity": 12,
+      "unit_price": "1808.50",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0055",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N2",
+      "order_date": "2024-03-03",
+      "item": "Dry provisions pallet",
+      "quantity": 7,
+      "unit_price": "825.96",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0056",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-01-01",
+      "item": "Hydraulic oil drum",
+      "quantity": 4,
+      "unit_price": "578.38",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0057",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-06-21",
+      "item": "Pump seal kit",
+      "quantity": 8,
+      "unit_price": "268.24",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0058",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-11-21",
+      "item": "Pump seal kit",
+      "quantity": 12,
+      "unit_price": "229.41",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0059",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-01-04",
+      "item": "Piston ring set",
+      "quantity": 8,
+      "unit_price": "1060.35",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0060",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-09-06",
+      "item": "Fire hose 20 m",
+      "quantity": 5,
+      "unit_price": "142.84",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0061",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-05-16",
+      "item": "Pump seal kit",
+      "quantity": 7,
+      "unit_price": "246.49",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0062",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-06-09",
+      "item": "Hydraulic oil drum",
+      "quantity": 8,
+      "unit_price": "546.74",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0063",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-11-23",
+      "item": "Dry provisions pallet",
+      "quantity": 5,
+      "unit_price": "789.26",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0064",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-09-17",
+      "item": "Immersion suit",
+      "quantity": 1,
+      "unit_price": "333.61",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0065",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-07-29",
+      "item": "Fuel injector nozzle",
+      "quantity": 10,
+      "unit_price": "402.94",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0066",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-10-15",
+      "item": "Hydraulic oil drum",
+      "quantity": 3,
+      "unit_price": "552.89",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0067",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-03-06",
+      "item": "Cooling water pump",
+      "quantity": 3,
+      "unit_price": "1985.19",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0068",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-05-04",
+      "item": "Hydraulic oil drum",
+      "quantity": 10,
+      "unit_price": "499.31",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0069",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N2",
+      "order_date": "2024-03-11",
+      "item": "Pump seal kit",
+      "quantity": 9,
+      "unit_price": "238.33",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0070",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-11-09",
+      "item": "Immersion suit",
+      "quantity": 12,
+      "unit_price": "304.26",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0071",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2024-08-10",
+      "item": "Hydraulic oil drum",
+      "quantity": 9,
+      "unit_price": "557.14",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0072",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-02-28",
+      "item": "Cooling water pump",
+      "quantity": 2,
+      "unit_price": "1821.08",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0073",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-08-02",
+      "item": "Fuel injector nozzle",
+      "quantity": 4,
+      "unit_price": "395.71",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0074",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-06-13",
+      "item": "Fire hose 20 m",
+      "quantity": 12,
+      "unit_price": "150.50",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0075",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-06-24",
+      "item": "Hydraulic oil drum",
+      "quantity": 9,
+      "unit_price": "478.61",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0076",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-07-21",
+      "item": "Pump seal kit",
+      "quantity": 4,
+      "unit_price": "257.91",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0077",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-04-28",
+      "item": "Cooling water pump",
+      "quantity": 3,
+      "unit_price": "1991.73",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0078",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-02-08",
+      "item": "Cylinder oil drum",
+      "quantity": 7,
+      "unit_price": "710.45",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0079",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-01-29",
+      "item": "Hydraulic oil drum",
+      "quantity": 6,
+      "unit_price": "501.55",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0080",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-12-19",
+      "item": "Pump seal kit",
+      "quantity": 2,
+      "unit_price": "221.92",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0081",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-07-04",
+      "item": "Hydraulic oil drum",
+      "quantity": 3,
+      "unit_price": "537.50",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0082",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-07-24",
+      "item": "Fire hose 20 m",
+      "quantity": 8,
+      "unit_price": "153.76",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0083",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-02-25",
+      "item": "Piston ring set",
+      "quantity": 3,
+      "unit_price": "1039.29",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0084",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-12-02",
+      "item": "Cooling water pump",
+      "quantity": 7,
+      "unit_price": "1821.38",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0085",
+      "client_id": "northstar",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-N2",
+      "order_date": "2024-11-18",
+      "item": "Cylinder oil drum",
+      "quantity": 6,
+      "unit_price": "685.98",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0086",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-05-04",
+      "item": "Cooling water pump",
+      "quantity": 7,
+      "unit_price": "1997.28",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0087",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N1",
+      "order_date": "2025-04-03",
+      "item": "Fuel injector nozzle",
+      "quantity": 9,
+      "unit_price": "390.68",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0088",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B2",
+      "order_date": "2025-08-27",
+      "item": "Hydraulic oil drum",
+      "quantity": 4,
+      "unit_price": "560.78",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0089",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N2",
+      "order_date": "2026-04-12",
+      "item": "Pump seal kit",
+      "quantity": 10,
+      "unit_price": "229.72",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0090",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-01-22",
+      "item": "Fire hose 20 m",
+      "quantity": 8,
+      "unit_price": "160.32",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0091",
+      "client_id": "northstar",
+      "supplier_id": "SUP-002",
+      "vessel_id": "VSL-N1",
+      "order_date": "2026-01-16",
+      "item": "Piston ring set",
+      "quantity": 4,
+      "unit_price": "1031.06",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0092",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-02-01",
+      "item": "Pump seal kit",
+      "quantity": 10,
+      "unit_price": "221.66",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0093",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N2",
+      "order_date": "2024-03-19",
+      "item": "Dry provisions pallet",
+      "quantity": 5,
+      "unit_price": "850.96",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0094",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2026-06-06",
+      "item": "Immersion suit",
+      "quantity": 12,
+      "unit_price": "304.67",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0095",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N2",
+      "order_date": "2025-01-02",
+      "item": "Dry provisions pallet",
+      "quantity": 3,
+      "unit_price": "819.83",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0096",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-003",
+      "vessel_id": "VSL-B2",
+      "order_date": "2024-06-20",
+      "item": "Immersion suit",
+      "quantity": 1,
+      "unit_price": "307.49",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0097",
+      "client_id": "northstar",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-08-17",
+      "item": "Cooling water pump",
+      "quantity": 8,
+      "unit_price": "1978.83",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0098",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-001",
+      "vessel_id": "VSL-B1",
+      "order_date": "2025-11-13",
+      "item": "Pump seal kit",
+      "quantity": 1,
+      "unit_price": "242.60",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0099",
+      "client_id": "northstar",
+      "supplier_id": "SUP-005",
+      "vessel_id": "VSL-N1",
+      "order_date": "2024-04-05",
+      "item": "Dry provisions pallet",
+      "quantity": 10,
+      "unit_price": "801.48",
+      "currency": "USD"
+    },
+    {
+      "transaction_id": "PT-0100",
+      "client_id": "bluewake",
+      "supplier_id": "SUP-004",
+      "vessel_id": "VSL-B1",
+      "order_date": "2024-03-13",
+      "item": "Hydraulic oil drum",
+      "quantity": 5,
+      "unit_price": "558.80",
+      "currency": "USD"
+    }
+  ]
+}

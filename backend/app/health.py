@@ -6,18 +6,22 @@ from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from pydantic import BaseModel
-from pymongo import AsyncMongoClient
 
 from app.config import Settings
+from app.databases import Databases
+from app.demo_data import CLIENTS
+from app.messaging import connect
+from app.tenancy import TenantContext
 
 logger = logging.getLogger(__name__)
-Check = Callable[[], Awaitable[None]]
+Check = Callable[[], Awaitable[object]]
+Kind = Literal["login"]
 
 
 class DependencyStatus(BaseModel):
     name: str
     status: Literal["up", "down"]
-    check: Literal["ping", "tcp"]
+    check: Kind
 
 
 class Readiness(BaseModel):
@@ -25,31 +29,30 @@ class Readiness(BaseModel):
     dependencies: list[DependencyStatus]
 
 
-async def ping_mongo(uri: str, timeout: float) -> None:
-    async with AsyncMongoClient(uri, serverSelectionTimeoutMS=int(timeout * 1000)) as client:
-        await client.admin.command("ping")
+def default_checks(settings: Settings, databases: Databases) -> dict[str, tuple[Kind, Check]]:
+    """Signs in to every data store with the credential the application uses."""
 
+    async def rabbitmq() -> None:
+        await (await connect(settings)).close()
 
-async def open_tcp(host: str, port: int) -> None:
-    _, writer = await asyncio.open_connection(host, port)
-    writer.close()
-    await writer.wait_closed()
+    def registry(tenant: TenantContext) -> Check:
+        return lambda: databases.registry(tenant).supplier_links.find_one({}, {"_id": 1})
 
+    def sql(tenant: TenantContext) -> Check:
+        return lambda: databases.sql(tenant, "SELECT 1 AS ok")
 
-def default_checks(s: Settings) -> dict[str, tuple[Literal["ping", "tcp"], Check]]:
-    return {
-        "mongodb": (
-            "ping",
-            lambda: ping_mongo(s.mongo_uri.get_secret_value(), s.health_timeout_seconds),
-        ),
-        "sqlserver": ("tcp", lambda: open_tcp(s.sqlserver_host, s.sqlserver_port)),
-        "rabbitmq": ("tcp", lambda: open_tcp(s.rabbitmq_host, s.rabbitmq_port)),
-        "postgres": ("tcp", lambda: open_tcp(s.postgres_host, s.postgres_port)),
+    checks: dict[str, tuple[Kind, Check]] = {
+        "jcds": ("login", lambda: databases.jcds.suppliers.find_one({}, {"_id": 1})),
+        "rabbitmq": ("login", rabbitmq),
     }
+    for tenant in map(TenantContext, CLIENTS):
+        checks[f"registry:{tenant.client_id}"] = ("login", registry(tenant))
+        checks[f"sqlserver:{tenant.client_id}"] = ("login", sql(tenant))
+    return checks
 
 
 async def check_readiness(checks: dict, timeout: float) -> Readiness:
-    async def run(name: str, kind: Literal["ping", "tcp"], check: Check) -> DependencyStatus:
+    async def run(name: str, kind: Kind, check: Check) -> DependencyStatus:
         try:
             async with asyncio.timeout(timeout + 0.5):
                 await check()

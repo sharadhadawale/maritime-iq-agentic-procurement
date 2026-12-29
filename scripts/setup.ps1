@@ -1,4 +1,6 @@
 # Prepares the project. Safe to run again: existing .env values are kept.
+# -EnvOnly fills in .env and installs nothing.
+param([switch]$EnvOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 
@@ -19,6 +21,14 @@ $wanted = [ordered]@{
     ERP_JWT_SECRET     = New-Secret
     ERP_MODEL_PROVIDER = 'mock'
     ERP_OTEL_CONSOLE   = 'false'
+    ERP_SQLSERVER_TRUST_CERTIFICATE = 'true'
+    ERP_JCDS_PASSWORD               = New-Secret
+    ERP_REGISTRY_NORTHSTAR_PASSWORD = New-Secret
+    ERP_REGISTRY_BLUEWAKE_PASSWORD  = New-Secret
+    ERP_SQL_NORTHSTAR_PASSWORD      = New-Secret
+    ERP_SQL_BLUEWAKE_PASSWORD       = New-Secret
+    MONGO_ROOT_PASSWORD             = New-Secret
+    MONGO_KEYFILE_SECRET            = New-Secret
     SQLSERVER_PASSWORD = New-Secret
     RABBITMQ_PASSWORD  = New-Secret
     POSTGRES_PASSWORD  = New-Secret
@@ -37,6 +47,8 @@ if ($added) {
 } else {
     Write-Host '.env already has every setting.'
 }
+
+if ($EnvOnly) { return }
 
 $python = Join-Path $root '.venv\Scripts\python.exe'
 if (-not (Test-Path $python)) {

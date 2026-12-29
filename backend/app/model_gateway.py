@@ -1,4 +1,4 @@
-"""The single route to any language model. P0 ships only the mock provider."""
+"""The single route to any language model. Only the mock provider exists until P3."""
 
 import hashlib
 from typing import Protocol
@@ -37,4 +37,4 @@ class MockProvider:
 def build_model_provider(settings: Settings) -> ModelProvider:
     if settings.model_provider == "mock":
         return MockProvider()
-    raise RuntimeError("The Claude provider arrives in P5. Set ERP_MODEL_PROVIDER=mock.")
+    raise RuntimeError("The Claude provider arrives in P3. Set ERP_MODEL_PROVIDER=mock.")

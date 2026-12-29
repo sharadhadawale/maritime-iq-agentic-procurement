@@ -19,14 +19,18 @@
     </select>
 
     @if (session(); as s) {
-      <label for="client">Client</label>
-      <select id="client" #company (change)="selectClient(company.value)">
-        <option value="">Choose a client</option>
-        @for (c of s.me.clients; track c.id) {
-          <option [value]="c.id">{{ c.name }}</option>
-        }
-      </select>
-      <p class="hint">Only clients this user is authorised for are listed.</p>
+      @if (s.me.clients.length) {
+        <label for="client">Client</label>
+        <select id="client" #company (change)="selectClient(company.value)">
+          <option value="">Choose a client</option>
+          @for (c of s.me.clients; track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        <p class="hint">Only clients this user is authorised for are listed.</p>
+      } @else {
+        <p class="hint">This user has no client workspace. The Supplier Portal arrives in P1.</p>
+      }
     }
 
     @if (client(); as c) {

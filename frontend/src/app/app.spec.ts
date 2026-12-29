@@ -52,6 +52,13 @@ describe('App', () => {
     expect(options).toEqual(['Choose a client', 'Northstar Shipping']);
   });
 
+  it('explains when a user has no client workspace', async () => {
+    flushHealth();
+    await signIn('joan', []);
+    expect(page.querySelector('#client')).toBeNull();
+    expect(page.querySelector('.hint')?.textContent).toContain('no client workspace');
+  });
+
   it('sends the token and chosen client, then shows the confirmed client', async () => {
     flushHealth();
     await signIn('nina', [NORTHSTAR]);
@@ -103,7 +110,7 @@ describe('App', () => {
     http.expectOne('/health/ready').flush(
       {
         status: 'not_ready',
-        dependencies: [{ name: 'mongodb', status: 'down', check: 'ping' }],
+        dependencies: [{ name: 'mongodb', status: 'down', check: 'login' }],
       },
       { status: 503, statusText: 'Unavailable' },
     );

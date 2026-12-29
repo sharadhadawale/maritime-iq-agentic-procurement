@@ -1,7 +1,8 @@
 import asyncio
 import json
 import logging
-import socket
+import shutil
+import subprocess
 
 import pytest
 from conftest import make_settings
@@ -10,7 +11,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic import ValidationError
 
-from app.health import open_tcp
+from app.config import REPO_ROOT, Settings
 from app.main import create_app
 from app.model_gateway import ModelRequest
 from app.observability import JsonFormatter
@@ -33,25 +34,20 @@ def test_live(client):
 
 
 def test_ready_when_all_dependencies_are_up(settings):
-    client = TestClient(create_app(settings, checks={"mongodb": ("ping", ok)}))
+    client = TestClient(create_app(settings, checks={"mongodb": ("login", ok)}))
     response = client.get("/health/ready")
     assert response.status_code == 200
     assert response.json()["status"] == "ready"
 
 
 def test_not_ready_reports_each_dependency_without_leaking():
-    checks = {"mongodb": ("ping", ok), "postgres": ("tcp", broken), "rabbitmq": ("tcp", hangs)}
+    checks = {"mongodb": ("login", ok), "postgres": ("login", broken), "rabbitmq": ("login", hangs)}
     client = TestClient(create_app(make_settings(health_timeout_seconds=0.1), checks=checks))
     response = client.get("/health/ready")
     assert response.status_code == 503
     states = {d["name"]: d["status"] for d in response.json()["dependencies"]}
     assert states == {"mongodb": "up", "postgres": "down", "rabbitmq": "down"}
     assert "hunter2" not in response.text
-
-
-def test_tcp_check_against_a_real_socket():
-    with socket.create_server(("127.0.0.1", 0)) as server:
-        asyncio.run(open_tcp("127.0.0.1", server.getsockname()[1]))
 
 
 def test_correlation_id_is_kept_when_valid_and_replaced_when_not(client):
@@ -110,10 +106,41 @@ def test_mock_model_is_deterministic_and_labelled(settings):
 
 
 def test_unbuilt_claude_provider_fails_at_startup():
-    with pytest.raises(RuntimeError, match="P5"):
+    with pytest.raises(RuntimeError, match="P3"):
         create_app(make_settings(model_provider="claude"), checks={})
 
 
 def test_short_secret_is_refused():
     with pytest.raises(ValidationError):
         make_settings(jwt_secret="short")
+
+
+def test_settings_never_reveal_secrets():
+    settings = make_settings(jcds_password="super-secret-value")
+    assert "super-secret-value" not in repr(settings) + str(settings.model_dump())
+
+
+def test_missing_database_credentials_stop_startup(monkeypatch):
+    monkeypatch.delenv("ERP_JCDS_PASSWORD", raising=False)
+    with pytest.raises(ValidationError, match="jcds_password"):
+        Settings(_env_file=None, jwt_secret="x" * 32)
+
+
+def test_committed_files_contain_no_local_secrets():
+    env_file = REPO_ROOT / ".env"
+    if not env_file.exists():
+        pytest.skip("no local .env")
+    pairs = [line.split("=", 1) for line in env_file.read_text().splitlines() if "=" in line]
+    secrets = [v.strip() for k, v in pairs if ("PASSWORD" in k or "SECRET" in k) and v.strip()]
+    git = shutil.which("git")
+    listed = subprocess.run(  # noqa: S603 - fixed arguments
+        [git, "ls-files", "-co", "--exclude-standard"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    assert secrets and ".env" not in listed
+    for name in listed:
+        content = (REPO_ROOT / name).read_bytes() if (REPO_ROOT / name).exists() else b""
+        assert not any(s.encode() in content for s in secrets), name

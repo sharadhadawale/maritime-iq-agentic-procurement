@@ -1,0 +1,3 @@
+data/documents/*.pdf binary
+data/*.json text eol=lf
+docs/diagrams/*.svg text eol=lf

@@ -6,7 +6,8 @@ from conftest import SECRET, make_settings
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.security import AUDIENCE, ISSUER, TenantContext
+from app.security import AUDIENCE, ISSUER
+from app.tenancy import TenantContext
 
 
 def token(**overrides) -> dict[str, str]:
@@ -95,3 +96,52 @@ def test_tenant_names_and_cache_keys_do_not_overlap():
 def test_tenant_context_rejects_unsafe_ids(bad):
     with pytest.raises(ValueError):
         TenantContext(bad)
+
+
+def test_token_for_a_client_that_no_longer_exists_is_refused(client):
+    headers = token(clients=["retired"]) | {"X-Client-ID": "retired"}
+    assert client.get("/api/v1/client-context", headers=headers).status_code == 403
+
+
+# These are refused before any database is contacted, so they need no services.
+REFUSED = [
+    ("nina.northstar", "/api/v1/suppliers", "bluewake", 403, "client_not_authorized"),
+    ("nina.northstar", "/api/v1/suppliers/SUP-003", "bluewake", 403, "client_not_authorized"),
+    ("nina.northstar", "/api/v1/registration-requests", "bluewake", 403, "client_not_authorized"),
+    ("ben.bluewake", "/api/v1/purchase-transactions", "northstar", 403, "client_not_authorized"),
+    ("joan.jcds", "/api/v1/purchase-transactions", "northstar", 403, "role_not_allowed"),
+    ("sam.supplier", "/api/v1/suppliers", "northstar", 403, "role_not_allowed"),
+    ("nina.northstar", "/api/v1/portal/transactions", "northstar", 403, "role_not_allowed"),
+    ("nina.northstar", "/api/v1/suppliers/SUP-1'--", "northstar", 422, "validation_error"),
+    ("nina.northstar", "/api/v1/purchase-transactions?limit=0", "northstar", 422, None),
+    ("nina.northstar", "/api/v1/purchase-transactions?limit=101", "northstar", 422, None),
+]
+
+
+@pytest.mark.parametrize(("user", "path", "client_id", "status", "code"), REFUSED)
+def test_requests_refused_before_data_access(client, sign_in, user, path, client_id, status, code):
+    response = client.get(path, headers=sign_in(user) | {"X-Client-ID": client_id})
+    assert response.status_code == status
+    if code:
+        assert response.json()["error"]["code"] == code
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v1/suppliers",
+        "/api/v1/registration-requests",
+        "/api/v1/purchase-transactions",
+        "/api/v1/portal/transactions",
+    ],
+)
+def test_data_needs_a_signed_token(client, path):
+    # V3.1 trusted these headers. V3.3 must not.
+    headers = {"X-Tenant-ID": "northstar", "X-Client-ID": "northstar", "X-User-ID": "boss"}
+    assert client.get(path, headers=headers).status_code == 401
+
+
+def test_supplier_role_without_a_linked_supplier_is_refused(client):
+    headers = token(roles=["supplier"], clients=[])
+    response = client.get("/api/v1/portal/transactions", headers=headers)
+    assert response.json()["error"]["code"] == "supplier_not_linked"

@@ -1,0 +1,545 @@
+[
+  {
+    "document_id": "DOC-001",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-001",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Harbour Crest Marine Supplies Ltd",
+      "Certificate type": "Quality management",
+      "Product scope": "Pumps",
+      "Expiry date": "2031-06-30"
+    },
+    "file": "DOC-001-certificate.pdf",
+    "sha256": "86cd5febc2eb1f72169e22a8569850ff2de27e59a2d2dd35bd2c479b653cdd60"
+  },
+  {
+    "document_id": "DOC-002",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-002",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": true,
+    "expected_fields": {
+      "Supplier": "Blue Anchor Engine Parts GmbH",
+      "Certificate type": "Quality management",
+      "Product scope": "Engine spares",
+      "Expiry date": "2030-11-30"
+    },
+    "file": "DOC-002-certificate.pdf",
+    "sha256": "1e8ff2019276be1ae9904575f0108a61ea0393b464081568c4394ccf95dad082"
+  },
+  {
+    "document_id": "DOC-003",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-003",
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Tidewater Safety Equipment BV",
+      "Certificate type": "Quality management",
+      "Product scope": "Safety",
+      "Expiry date": "2031-03-31"
+    },
+    "file": "DOC-003-certificate.pdf",
+    "sha256": "a4f6ec150379582361467814803c0405cc95448c3f4371b38f33fd8fe518787e"
+  },
+  {
+    "document_id": "DOC-004",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-004",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": true,
+    "expected_fields": {
+      "Supplier": "Coral Bay Lubricants Pte",
+      "Certificate type": "Quality management",
+      "Product scope": "Lubricants",
+      "Expiry date": "2025-09-30"
+    },
+    "file": "DOC-004-certificate.pdf",
+    "sha256": "80280d8069bf62c1e57bb0917101df5ea32e04847c1214edab76fbc8ea5d1bde"
+  },
+  {
+    "document_id": "DOC-005",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-005",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Iron Gull Ship Chandlers",
+      "Certificate type": "Quality management",
+      "Product scope": "Provisions",
+      "Expiry date": "2030-01-31"
+    },
+    "file": "DOC-005-certificate.pdf",
+    "sha256": "1535cb6b482027bd344ed341d03dacb1f9cadf4ea94577ff09399ee1f1404e90"
+  },
+  {
+    "document_id": "DOC-006",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-006",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Harbor Crest Marine Supply Limited",
+      "Certificate type": "Quality management",
+      "Product scope": "Pumps",
+      "Expiry date": "2031-06-30"
+    },
+    "file": "DOC-006-certificate.pdf",
+    "sha256": "5e7c7ed8de6f553caa93e1a1850e75f6775e7eefd341a2a3730872a3b699386b"
+  },
+  {
+    "document_id": "DOC-007",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-007",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Lantern Point Electronics",
+      "Certificate type": "Quality management",
+      "Product scope": "Navigation",
+      "Expiry date": "2030-08-31"
+    },
+    "file": "DOC-007-certificate.pdf",
+    "sha256": "6ea9c4a856d34fb769c01b42437e15789e09fb0f0e16b3fdb4531b28c708f8e3"
+  },
+  {
+    "document_id": "DOC-008",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-008",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": true,
+    "expected_fields": {
+      "Supplier": "Westquay Valves and Fittings",
+      "Certificate type": "Quality management",
+      "Product scope": "Valves",
+      "Expiry date": "2030-12-31"
+    },
+    "file": "DOC-008-certificate.pdf",
+    "sha256": "1221ea98588b6c36e5d809151d5819ed4d9812d7d0f5d93a4f6914ca3e4373c0"
+  },
+  {
+    "document_id": "DOC-009",
+    "kind": "certificate",
+    "title": "Certificate of Conformity",
+    "supplier_id": "SUP-009",
+    "allowed_clients": [],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Silver Keel Paints",
+      "Certificate type": "Quality management",
+      "Product scope": "Coatings",
+      "Expiry date": "2031-01-31"
+    },
+    "file": "DOC-009-certificate.pdf",
+    "sha256": "030f137f70e8366694686b524ea45946cdc3d34495bdcfb152d49f13f959fe3a"
+  },
+  {
+    "document_id": "DOC-010",
+    "kind": "insurance",
+    "title": "Insurance Certificate",
+    "supplier_id": "SUP-001",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Harbour Crest Marine Supplies Ltd",
+      "Cover": "Product liability",
+      "Limit": "USD 2,000,000",
+      "Expiry date": "2027-12-31"
+    },
+    "file": "DOC-010-insurance.pdf",
+    "sha256": "df35e335a2a95dbc92f9398a0b58140471c8e167cf340a2ba85415b7a9b3f816"
+  },
+  {
+    "document_id": "DOC-011",
+    "kind": "insurance",
+    "title": "Insurance Certificate",
+    "supplier_id": "SUP-002",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Blue Anchor Engine Parts GmbH",
+      "Cover": "Product liability",
+      "Limit": "USD 2,000,000",
+      "Expiry date": "2027-12-31"
+    },
+    "file": "DOC-011-insurance.pdf",
+    "sha256": "7ea403b1e50ede4e313f205a66b55f3e65aff0fe1fe0cfe35c14ee029025440a"
+  },
+  {
+    "document_id": "DOC-012",
+    "kind": "insurance",
+    "title": "Insurance Certificate",
+    "supplier_id": "SUP-003",
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Tidewater Safety Equipment BV",
+      "Cover": "Product liability",
+      "Limit": "USD 2,000,000",
+      "Expiry date": "2027-12-31"
+    },
+    "file": "DOC-012-insurance.pdf",
+    "sha256": "09d3f2dac723e60159d0b49c55ee561ec5e2ce81ed7de4a69b237f3646a3674e"
+  },
+  {
+    "document_id": "DOC-013",
+    "kind": "insurance",
+    "title": "Insurance Certificate",
+    "supplier_id": "SUP-004",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Coral Bay Lubricants Pte",
+      "Cover": "Product liability",
+      "Limit": "USD 2,000,000",
+      "Expiry date": "2025-12-31"
+    },
+    "file": "DOC-013-insurance.pdf",
+    "sha256": "b90944bf81b0e1c0828978c5fca67149d804c5e975f8bbd7a55e1b86b3647487"
+  },
+  {
+    "document_id": "DOC-014",
+    "kind": "insurance",
+    "title": "Insurance Certificate",
+    "supplier_id": "SUP-008",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Westquay Valves and Fittings",
+      "Cover": "Product liability",
+      "Limit": "USD 2,000,000",
+      "Expiry date": "2027-12-31"
+    },
+    "file": "DOC-014-insurance.pdf",
+    "sha256": "f29889bdde920367c58c0655646ee5072175673a93f923836a2d7e1cfd59d4fc"
+  },
+  {
+    "document_id": "DOC-015",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-002",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Blue Anchor Engine Parts GmbH",
+      "Quotation number": "QT-0001",
+      "Item": "Fuel injector nozzle",
+      "Quantity": "11",
+      "Unit price": "USD 449.38"
+    },
+    "file": "DOC-015-quotation.pdf",
+    "sha256": "5bd4211bf10d6280c4502b4a55f9a1371bf76ac42a46c897dd680631bbd66ecc"
+  },
+  {
+    "document_id": "DOC-016",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-004",
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Coral Bay Lubricants Pte",
+      "Quotation number": "QT-0002",
+      "Item": "Cylinder oil drum",
+      "Quantity": "8",
+      "Unit price": "USD 696.25"
+    },
+    "file": "DOC-016-quotation.pdf",
+    "sha256": "bffda72a0dabfda9401b0d28160bc930a7b0075f7afe07c7f993c0cae9298cc3"
+  },
+  {
+    "document_id": "DOC-017",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-001",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Harbour Crest Marine Supplies Ltd",
+      "Quotation number": "QT-0003",
+      "Item": "Pump seal kit",
+      "Quantity": "9",
+      "Unit price": "USD 244.61"
+    },
+    "file": "DOC-017-quotation.pdf",
+    "sha256": "7b4204352492f1ac028bf6ad452cf41de11807dcdccba24ee98830a2acc312c6"
+  },
+  {
+    "document_id": "DOC-018",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-001",
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Harbour Crest Marine Supplies Ltd",
+      "Quotation number": "QT-0004",
+      "Item": "Pump seal kit",
+      "Quantity": "9",
+      "Unit price": "USD 257.51"
+    },
+    "file": "DOC-018-quotation.pdf",
+    "sha256": "5cf5e59e90e3bae48fe9429d0e37db1037d8cb76110be93e0822a08be3fa1f19"
+  },
+  {
+    "document_id": "DOC-019",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-002",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Blue Anchor Engine Parts GmbH",
+      "Quotation number": "QT-0005",
+      "Item": "Fuel injector nozzle",
+      "Quantity": "5",
+      "Unit price": "USD 458.81"
+    },
+    "file": "DOC-019-quotation.pdf",
+    "sha256": "adfc0d69403738af67134cbb17d82b39874482d4f5361f601b85f19f32fbf140"
+  },
+  {
+    "document_id": "DOC-020",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-001",
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Harbour Crest Marine Supplies Ltd",
+      "Quotation number": "QT-0006",
+      "Item": "Pump seal kit",
+      "Quantity": "4",
+      "Unit price": "USD 245.41"
+    },
+    "file": "DOC-020-quotation.pdf",
+    "sha256": "48ef19957f9de5417adea9f6047f8a1218485f51de077d209c683cb68a59695d"
+  },
+  {
+    "document_id": "DOC-021",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-004",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Coral Bay Lubricants Pte",
+      "Quotation number": "QT-0007",
+      "Item": "Cylinder oil drum",
+      "Quantity": "11",
+      "Unit price": "USD 676.80"
+    },
+    "file": "DOC-021-quotation.pdf",
+    "sha256": "cf50ec4eb5a36223b685f18b90ffd95f5d2be75ed50b342fec2c1a5aa86b4b52"
+  },
+  {
+    "document_id": "DOC-022",
+    "kind": "quotation",
+    "title": "Quotation",
+    "supplier_id": "SUP-003",
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Tidewater Safety Equipment BV",
+      "Quotation number": "QT-0008",
+      "Item": "Fire hose 20 m",
+      "Quantity": "1",
+      "Unit price": "USD 143.97"
+    },
+    "file": "DOC-022-quotation.pdf",
+    "sha256": "1bc6f1d2ae2c167589b0e80122fce28504b5bc2340e2ec29f321de346608e4b3"
+  },
+  {
+    "document_id": "DOC-023",
+    "kind": "datasheet",
+    "title": "Technical Datasheet",
+    "supplier_id": "SUP-001",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Harbour Crest Marine Supplies Ltd",
+      "Product": "Cooling water pump",
+      "Rating": "120 m3/h at 3 bar"
+    },
+    "file": "DOC-023-datasheet.pdf",
+    "sha256": "54ff48876e11172c9a965fe78536994cfa5dd1aa5e939eea8171ee858b6782d0"
+  },
+  {
+    "document_id": "DOC-024",
+    "kind": "datasheet",
+    "title": "Technical Datasheet",
+    "supplier_id": "SUP-002",
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Blue Anchor Engine Parts GmbH",
+      "Product": "Fuel injector nozzle",
+      "Rating": "Rated to 900 bar"
+    },
+    "file": "DOC-024-datasheet.pdf",
+    "sha256": "e0a9270b86cd726cc399aab9fa270ec534d6f9692d78a3e45e30dc1c8d0d02a8"
+  },
+  {
+    "document_id": "DOC-025",
+    "kind": "datasheet",
+    "title": "Technical Datasheet",
+    "supplier_id": "SUP-003",
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Tidewater Safety Equipment BV",
+      "Product": "Immersion suit",
+      "Rating": "Rated for 6 hours at 0 C"
+    },
+    "file": "DOC-025-datasheet.pdf",
+    "sha256": "c18715f68e592945a12acda638fea9921d012d22d1d4bb3686e812fb88bd5638"
+  },
+  {
+    "document_id": "DOC-026",
+    "kind": "datasheet",
+    "title": "Technical Datasheet",
+    "supplier_id": "SUP-008",
+    "allowed_clients": [
+      "northstar",
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Supplier": "Westquay Valves and Fittings",
+      "Product": "Globe valve DN50",
+      "Rating": "Rated to 16 bar"
+    },
+    "file": "DOC-026-datasheet.pdf",
+    "sha256": "2aec01499074460ad05564c15d7400f9e9d63c30e3526ac282ea7e84c0fea3fd"
+  },
+  {
+    "document_id": "DOC-027",
+    "kind": "policy",
+    "title": "Supplier Approval Policy",
+    "supplier_id": null,
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Company": "Northstar",
+      "Rule": "A valid certificate is required before any order."
+    },
+    "file": "DOC-027-policy.pdf",
+    "sha256": "9e472bffdcd4d851db185662a5486b9b4a43b5417813285643f965730965f1c5"
+  },
+  {
+    "document_id": "DOC-028",
+    "kind": "policy",
+    "title": "Bank Change Policy",
+    "supplier_id": null,
+    "allowed_clients": [
+      "northstar"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Company": "Northstar",
+      "Rule": "Bank changes need two people and a call to a known number."
+    },
+    "file": "DOC-028-policy.pdf",
+    "sha256": "4f04fd14fc8b91505815677af9cb92e3432cbd041c60f61b722351df611caac7"
+  },
+  {
+    "document_id": "DOC-029",
+    "kind": "policy",
+    "title": "Supplier Approval Policy",
+    "supplier_id": null,
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Company": "Bluewake",
+      "Rule": "A valid certificate is required before any order."
+    },
+    "file": "DOC-029-policy.pdf",
+    "sha256": "a6a2947329c057a43ad7806154a4e12bfc54babbcb106beb3d6cce31c6f7c775"
+  },
+  {
+    "document_id": "DOC-030",
+    "kind": "policy",
+    "title": "Bank Change Policy",
+    "supplier_id": null,
+    "allowed_clients": [
+      "bluewake"
+    ],
+    "scanned": false,
+    "expected_fields": {
+      "Company": "Bluewake",
+      "Rule": "Bank changes need two people and a call to a known number."
+    },
+    "file": "DOC-030-policy.pdf",
+    "sha256": "f5783c743ba012b8607776e2c5cfc743c77abeabf940318ac634270f13b2c851"
+  }
+]

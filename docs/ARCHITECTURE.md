@@ -1,67 +1,84 @@
-# Architecture
+# Architecture reference: V3.3
 
-## High-level design (target)
+Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
+`python docs/diagrams/generate.py`. Start with the
+[master architecture](diagrams/00-master-architecture.svg).
 
-Only the parts marked P0 exist today.
+| Diagram | Shows |
+|---|---|
+| [System context](diagrams/01-system-context.svg) | People and outside systems |
+| [Data flow](diagrams/02-data-flow.svg) | One supplier, from request to Supplier Portal |
+| [High-level design](diagrams/03-high-level-design.svg) | Core, AI extension and ML as separate layers |
+| [Low-level design](diagrams/04-low-level-design.svg) | The modules that exist today |
+| [Deployment](diagrams/05-deployment.svg) | Containers, volumes and ports |
+| [Multi-tenant databases](diagrams/06-multi-tenant-databases.svg) | Databases and their accounts |
+| [Events](diagrams/07-event-driven-integration.svg) | Outbox, retry, dead-letter, duplicates |
+| [Supplier identity](diagrams/08-supplier-identity-mapping.svg) | Shared ID and local keys |
+| [AI decision router](diagrams/09-ai-decision-router.svg) | Design only; built in P3 |
+| [Roadmap](diagrams/10-roadmap.svg) | P0 to P5 |
 
-```mermaid
-flowchart LR
-  UI["Angular web app (P0)"] --> API["FastAPI (P0)"]
-  API --> JCDS[("MongoDB: JCDS (P1)")]
-  API --> REG[("MongoDB: one registry database per client (P1)")]
-  REG --> OUT["Outbox publisher (P2)"]
-  OUT --> MQ["RabbitMQ (P2)"]
-  MQ --> SQL[("SQL Server: Procurement and Accounting (P2)")]
-  SQL --> VES["Simulated vessel stores (P3)"]
-  SQL --> POR["Supplier Portal (P3)"]
-  API --> AG["One LangGraph agent (P5)"]
-  AG --> GW["Model gateway (P0: mock)"]
-  AG --> MCP["Read-only MCP tools (P5)"]
-  AG --> RAG[("PostgreSQL and pgvector (P4)")]
-```
+## Three layers
 
-## P0 input, process, output
+| Layer | Phases | Rule |
+|---|---|---|
+| Deterministic ERP core | P0, P1 | Works fully with the other layers switched off |
+| Optional AI extension | P2 to P4 | Reads and explains. It cannot approve, pay, change bank details or create orders |
+| Future ML | P5 | Only if there is enough real history. The 100 synthetic purchases are not enough |
 
-```mermaid
-flowchart LR
-  I["Input: token and X-Client-ID"] --> V{"Token valid?"}
-  V -- no --> E1["401"]
-  V -- yes --> C{"Client in token?"}
-  C -- no --> E2["403"]
-  C -- yes --> T["TenantContext"]
-  T --> O["Output: confirmed client"]
-```
+## One agent instead of two
 
-## Low-level design (P0)
+V3.2 had a *Procurement Copilot* (answers questions) and a *Procurement
+Intelligence* agent (analyses exceptions). V3.3 has one **Maritime Procurement
+Intelligence Agent** with both as modes, chosen by the decision router. They
+needed the same tools, permissions, evidence and limits, so two agents would add
+cost and a second place to get access control wrong. Risk scoring, duplicate
+matching, certificate expiry, bank verification and synchronisation are rules or
+services, not agents.
+
+## Low-level design
 
 | File in `backend/app` | Responsibility |
 |---|---|
-| `main.py` | Builds the app and defines the routes |
-| `config.py` | Validated settings from `.env` |
-| `security.py` | Tokens, the signed-in user and `TenantContext` |
-| `health.py` | Dependency checks, run at the same time with a timeout |
-| `observability.py` | JSON logs, correlation IDs and request spans |
-| `errors.py` | One error format for every failure |
-| `model_gateway.py` | The only route to a language model |
-| `demo_data.py` | Fictional clients and users, until JCDS exists |
+| `main.py` | Builds the app; health, identity and demo sign-in routes |
+| `security.py` | Token, role, client and supplier-ownership checks |
+| `tenancy.py` | The only source of tenant database names, accounts and cache keys |
+| `databases.py` | One connection account per database |
+| `suppliers.py` | Read-only, tenant-scoped views |
+| `eligibility.py` | Supplier eligibility rules |
+| `messaging.py` | Event envelope, queues and confirmed publishing |
+| `worker.py` | Validation, duplicates, retries and dead-lettering |
+| `bootstrap.py`, `seed.py`, `sql/` | Databases, accounts, tables and fictional data |
+| `health.py` | Signs in to each store as the application does |
+| `observability.py`, `errors.py` | JSON logs, spans, correlation IDs, one error format |
+| `model_gateway.py` | The only route to a language model; mock only |
 
-The frontend is one component (`app.ts`) and one API service (`api.ts`).
+Input, process, output for a tenant request:
+
+| Input | Process | Output |
+|---|---|---|
+| Token and `X-Client-ID` | Check signature, role, then client. Open that client's database with its own account | Only that client's records |
+| Token of a supplier user | Take the supplier from the token, find its subscriptions | Only its own transactions |
+| Event | Check the format, client and type. Record its ID | One effect, a retry, or the dead queue |
 
 ## Decisions
 
-1. **The dropdown is not security.** The server checks the chosen client against
-   the signed token on every request. Unknown and forbidden clients get the same
-   answer, so client names cannot be discovered by guessing.
-2. **Tenant names come from one place.** `TenantContext` builds the registry
-   database name and cache keys. Later phases must use it for all tenant data.
-3. **One backend, not microservices.** Modules in one application are easier to
-   run and test. Separate worker processes arrive with messaging in P2.
-4. **Outbox for synchronisation (P2).** The contact card and its outgoing message
-   will be saved in one MongoDB transaction, so a broker or SQL Server outage
-   cannot lose an update. MongoDB runs as a replica set because transactions
-   need one.
-5. **AI cannot act.** The agent will get read-only tools. Approvals, bank
-   changes, payments and purchase orders stay with authorised people.
-6. **Safe defaults.** The environment defaults to `production`, where demo
-   sign-in does not exist. The API refuses to start without a token secret of at
-   least 32 characters.
+1. **Isolation is enforced twice.** The API checks the signed token, and MongoDB
+   and SQL Server refuse the wrong account. A mistake in one layer does not
+   expose another client.
+2. **The dropdown grants nothing.** It only names a client the token must list.
+3. **A hidden record looks missing.** Another client's supplier returns the same
+   404 as one that does not exist.
+4. **Separate databases, not a tenant column.** A forgotten filter cannot leak
+   data. The cost is running each schema change once per client.
+5. **JCDS is shared, so it is filtered.** Every query includes the client or the
+   supplier. The portal copy leaves out price, vessel and contact details.
+6. **Finance status belongs to the client.** SUP-008 is eligible for BlueWake
+   but not for Northstar, which has not verified its bank details.
+7. **The database enforces vessel assignment.** A composite foreign key refuses
+   a purchase for a vessel the supplier is not assigned to.
+8. **At-least-once delivery with an inbox.** Messages may arrive twice but count
+   once. In P1 the inbox entry and the SQL change must share one transaction, so
+   the inbox moves to SQL Server for SQL projections.
+9. **One backend image, three jobs.** API, worker and bootstrap share code. Only
+   bootstrap receives administrator passwords.
+10. **PostgreSQL is optional.** It serves RAG only, so it stays off until P3.
