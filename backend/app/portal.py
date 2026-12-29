@@ -18,7 +18,7 @@ from app.eligibility import supplier_state, today
 from app.errors import AppError
 from app.messaging import Event
 from app.outbox import add_audit, add_event, add_sql_audit, now
-from app.procurement import Line, Money, OrderLine, line_total
+from app.procurement import Line, Money, OrderLine, Requirement, line_total
 from app.projections import supplier_key
 from app.tenancy import TenantContext
 
@@ -65,6 +65,8 @@ class PortalRfq(BaseModel):
     required_by: date
     status: str
     lines: list[Line]
+    delivery_terms: str | None = None
+    requirements: list[Requirement] = []
     quotation: PortalQuotation | None = None
 
 
@@ -257,7 +259,7 @@ async def publish_rfq(db: Databases, event: Event) -> None:
         # The columns are listed on purpose: the budget must never be selected here.
         rfq = sql.one(
             "SELECT r.rfq_id, r.title, v.vessel_name, r.currency, r.quote_due, r.required_by, "
-            "r.status, r.version FROM procurement.rfq r "
+            "r.delivery_terms, r.status, r.version FROM procurement.rfq r "
             "JOIN procurement.vessel v ON v.vessel_id = r.vessel_id "
             "JOIN procurement.rfq_invitation i ON i.rfq_id = r.rfq_id "
             "JOIN procurement.supplier_master m ON m.supplier_key = i.supplier_key "
@@ -270,7 +272,12 @@ async def publish_rfq(db: Databases, event: Event) -> None:
             "ORDER BY line_no",
             rfq_id,
         )
-        return rfq | {"lines": lines}
+        requirements = sql.rows(
+            "SELECT kind, name, operator, value, unit, mandatory "
+            "FROM procurement.rfq_requirement WHERE rfq_id = ? ORDER BY requirement_no",
+            rfq_id,
+        )
+        return rfq | {"lines": lines, "requirements": requirements}
 
     rfq = await db.sql_transaction(tenant, read)
     version = rfq.pop("version")

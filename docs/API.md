@@ -1,4 +1,4 @@
-# API guide (P1)
+# API guide
 
 The full contract, with every field, is generated from the code at
 <http://localhost:8000/docs> (Swagger) and `/openapi.json`. This page covers who
@@ -52,6 +52,19 @@ All paths start with `/api/v1`. "Client users" means any client role.
 | `GET /accounting/banks` | client users |
 | `GET /accounting/accounts`, `GET /accounting/audit` | `finance` |
 | `POST /accounting/accounts/{id}/decision` | `finance`, not the person who entered it |
+| **Documents** | |
+| `GET /document-rules`, `/documents`, `/documents/{id}`, `/documents/{id}/pages` | client users; JCDS roles, without commercial documents |
+| `POST /documents` | `client_staff` |
+| `POST /documents/{id}/process-again` | `client_staff`, or the reviewer |
+| `POST /documents/{id}/review` | `jcds_verifier`; `po_approver` for commercial documents; not the uploader |
+| `GET /documents/{id}/file` | the same readers; only Finance and the uploader if bank lines were removed |
+| **Duplicates** | |
+| `GET /jcds/duplicates`, `POST /jcds/duplicates/check` | JCDS roles |
+| `POST /jcds/duplicates/scan`, `/jcds/duplicates/{pair}/decision` | `jcds_verifier` |
+| **Evaluation** | |
+| `GET /scoring-policy`, `/suppliers/{id}/eligibility-report` | client users |
+| `GET /rfqs/{id}/comparison`, `/rfqs/{id}/evaluations` | client users |
+| `POST /rfqs/{id}/evaluations` | `buyer` |
 | **Procurement** | |
 | `GET /rfqs`, `/rfqs/{id}`, `/purchase-orders`, `/purchase-orders/{id}`, `/purchase-transactions` | client users |
 | `POST /rfqs`, `POST /purchase-orders` | `buyer` |
@@ -103,6 +116,50 @@ Every error has the same shape:
 }
 ```
 
+## Documents and scores
+
+`POST /documents` takes the file itself as the request body. The rest goes in the
+query: `owner_id` (`SUP-…` or `REG-…`), `kind`, `filename`, and optionally
+`replaces` (the older version) and `rfq_id`. It answers 202, and the worker reads
+the file. Ask again with `GET /documents/{id}` until the status is `NEEDS_REVIEW`
+or `FAILED`.
+
+Each field in the answer has this shape:
+
+```json
+{
+  "name": "certificate_number",
+  "required": true,
+  "status": "VALID",
+  "value": "FICT-QM-2002",
+  "page": 1,
+  "quote": "Certificate number: FICT-QM-2002",
+  "method": "RULE",
+  "note": null,
+  "document_id": "DOC-D53CB2CB43"
+}
+```
+
+`status` is `VALID`, `MISSING`, `INVALID`, `AMBIGUOUS` or `CONFLICT`. `method` is
+`RULE`, `MODEL` or `HUMAN`. Complete answers from a real run are in
+[`data/extracted`](../data/extracted).
+
+An RFQ can also have `delivery_terms` and `requirements`:
+
+```json
+{"kind": "TECHNICAL", "name": "Maximum pressure", "operator": "MIN",
+ "value": "10", "unit": "bar", "mandatory": true}
+```
+
+`operator` is `MIN`, `MAX` or `EQUALS`. A requirement of kind `CERTIFICATE` has
+only a name, such as `Environmental management`.
+
+| Code | Meaning |
+|---|---|
+| `duplicate_review_needed` | A verifier must answer the duplicate question first |
+| `confirmed_duplicate` | A verifier said it is the same company as another supplier |
+| `mandatory_requirement_not_met` | An order cannot go to this supplier for this RFQ |
+
 ## Try it in PowerShell
 
 ```powershell
@@ -128,7 +185,14 @@ $rfq = @{
 } | ConvertTo-Json -Depth 4
 Invoke-RestMethod "$api/rfqs" -Method Post -Headers $nina -ContentType 'application/json' -Body $rfq
 
-# A moment later, the supplier sees it.
+# Upload a document, then see what was found.
+$file = '.\data\supplier-documents\07-liability-insurance.pdf'
+$query = 'owner_id=SUP-001&kind=COMPLIANCE&filename=insurance.pdf'
+$document = Invoke-RestMethod "$api/documents?$query" -Method Post -Headers $nina -InFile $file -ContentType 'application/octet-stream'
+Start-Sleep 5
+(Invoke-RestMethod "$api/documents/$($document.document_id)" -Headers $nina).fields | Format-Table name, status, value, page
+
+# The supplier sees the RFQ.
 $sam = Connect-Demo 'sam.supplier'
 Invoke-RestMethod "$api/portal/rfqs" -Headers $sam | Format-Table client_id, rfq_id, title, status
 ```
@@ -164,6 +228,7 @@ only.
 | `quotation.submitted` | jcds | Procurement stores the quotation |
 | `order.issued` | erp | The portal shows the order |
 | `order.acknowledged` | jcds | Procurement marks the order acknowledged |
+| `document.received` | registry | The worker reads the document |
 | `foundation.probe` | registry | Health probe used by `validate.ps1` |
 
 Status goes from `PENDING` to `PUBLISHED` to `PROCESSED`. Failures are

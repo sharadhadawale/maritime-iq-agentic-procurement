@@ -79,6 +79,14 @@ export class Api {
     );
   }
 
+  /** The original file. The API decides whether this user may have it. */
+  file(path: string): Observable<Blob> {
+    const headers: Record<string, string> = { Authorization: `Bearer ${this.session()?.token}` };
+    const client = this.client();
+    if (client) headers['X-Client-ID'] = client.id;
+    return this.http.get(`/api/v1${path}`, { headers, responseType: 'blob' });
+  }
+
   readiness(): Observable<Readiness> {
     return this.http.get<Readiness>('/health/ready').pipe(
       // "Not ready" arrives as a 503 that still carries the full report.

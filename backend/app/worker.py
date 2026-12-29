@@ -15,11 +15,12 @@ from aio_pika.abc import AbstractIncomingMessage
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
-from app import portal, projections, registration, vessels
+from app import documents, portal, projections, registration, vessels
 from app.config import Settings, get_settings
 from app.databases import Databases
 from app.demo_data import CLIENTS
 from app.messaging import Event, Topology, connect, declare, publish
+from app.model_gateway import ModelProvider, build_model_provider
 from app.observability import configure_logging, correlation_id
 from app.outbox import mark, pending_events
 from app.tenancy import TenantContext
@@ -62,10 +63,15 @@ HANDLERS: dict[tuple[str, str], Callable[[Databases, Event], Awaitable[None]]] =
 }
 
 
-def business_handler(databases: Databases) -> Handler:
+def business_handler(databases: Databases, model: ModelProvider | None = None) -> Handler:
+    model = model or build_model_provider(databases.settings)
+
     async def handle(event: Event) -> None:
         if event.client_id not in CLIENTS:
             raise PermanentError("unknown client")
+        if (event.source, event.event_type) == ("registry", "document.received"):
+            await documents.process_document(databases, event, model)
+            return
         handler = HANDLERS.get((event.source, event.event_type))
         if not handler:
             raise PermanentError("unsupported event type")

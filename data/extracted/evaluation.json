@@ -1,0 +1,603 @@
+{
+  "rfq_id": "RFQ-00057",
+  "policy_version": "2026.1",
+  "suppliers": [
+    {
+      "supplier_id": "SUP-001",
+      "legal_name": "Harbour Crest Marine Supplies Ltd",
+      "eligibility": {
+        "supplier_id": "SUP-001",
+        "legal_name": "Harbour Crest Marine Supplies Ltd",
+        "rfq_id": "RFQ-00057",
+        "vessel_id": "VSL-N1",
+        "status": "ELIGIBLE",
+        "checks": [
+          {
+            "check": "APPROVED_SUPPLIER",
+            "passed": true,
+            "detail": "JCDS approved this supplier.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-001",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "REGISTRATION_VALID",
+            "passed": true,
+            "detail": "Complete, and valid until 2031-06-30.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-001",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "NOT_BLACKLISTED",
+            "passed": true,
+            "detail": "Not blacklisted.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-001",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "NOT_A_DUPLICATE",
+            "passed": true,
+            "detail": "No open duplicate question.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-001",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "REQUIRED_CERTIFICATES",
+            "passed": true,
+            "detail": "The RFQ sets no mandatory certificates.",
+            "sources": []
+          },
+          {
+            "check": "TECHNICAL_REQUIREMENTS",
+            "passed": true,
+            "detail": "All 1 mandatory technical requirements met.",
+            "sources": [
+              {
+                "type": "DOCUMENT",
+                "id": "DOC-9A43121EA0",
+                "page": 2
+              }
+            ]
+          },
+          {
+            "check": "VESSEL_ASSIGNED",
+            "passed": true,
+            "detail": "Assigned to VSL-N1.",
+            "sources": [
+              {
+                "type": "ERP",
+                "id": "SUP-001",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "PROCUREMENT_READY",
+            "passed": true,
+            "detail": "Contact Card, bank check and quotation are in place.",
+            "sources": [
+              {
+                "type": "ERP",
+                "id": "SUP-001",
+                "page": null
+              }
+            ]
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Maximum pressure",
+            "kind": "TECHNICAL",
+            "mandatory": true,
+            "wanted": "at least 10 bar",
+            "offered": "16 bar",
+            "met": true,
+            "note": "Met.",
+            "source": {
+              "type": "DOCUMENT",
+              "id": "DOC-9A43121EA0",
+              "page": 2
+            }
+          },
+          {
+            "name": "Flow rate",
+            "kind": "TECHNICAL",
+            "mandatory": false,
+            "wanted": "at least 120 m3/h",
+            "offered": "120 m3/h",
+            "met": true,
+            "note": "Met.",
+            "source": {
+              "type": "DOCUMENT",
+              "id": "DOC-9A43121EA0",
+              "page": 2
+            }
+          }
+        ],
+        "checked_on": "2026-12-29"
+      },
+      "status": "COMPLETE",
+      "rank": 1,
+      "total": "91.51",
+      "components": [
+        {
+          "component": "technical",
+          "weight": "30",
+          "score": "100.00",
+          "points": "30.00",
+          "basis": "DOCUMENTED",
+          "explanation": "2 of 2 technical requirements met.",
+          "sources": [
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-9A43121EA0",
+              "page": 2
+            },
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-9A43121EA0",
+              "page": 2
+            }
+          ]
+        },
+        {
+          "component": "price",
+          "weight": "25",
+          "score": "96.76",
+          "points": "24.19",
+          "basis": "QUOTED",
+          "explanation": "Lowest comparable total 3580.00 / this total 3700.00 USD.",
+          "sources": [
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-9A43121EA0",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "component": "delivery",
+          "weight": "20",
+          "score": "100.00",
+          "points": "20.00",
+          "basis": "OBSERVED",
+          "explanation": "12 of 12 deliveries on time, 2024-03-18 to 2026-05-15.",
+          "sources": [
+            {
+              "type": "DELIVERY_RECORDS",
+              "id": "SUP-001",
+              "page": null
+            }
+          ]
+        },
+        {
+          "component": "history",
+          "weight": "15",
+          "score": "98.80",
+          "points": "14.82",
+          "basis": "OBSERVED",
+          "explanation": "82 of 83 delivered items accepted, 2024-03-18 to 2026-05-15.",
+          "sources": [
+            {
+              "type": "DELIVERY_RECORDS",
+              "id": "SUP-001",
+              "page": null
+            }
+          ]
+        },
+        {
+          "component": "compliance",
+          "weight": "10",
+          "score": "25.00",
+          "points": "2.50",
+          "basis": "DOCUMENTED",
+          "explanation": "1 of 4 kinds of evidence held: Quality management certificate.",
+          "sources": [
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-470CADD4A5",
+              "page": null
+            }
+          ]
+        }
+      ],
+      "missing": [],
+      "promised": {
+        "delivery_days": 14,
+        "warranty_months": 24,
+        "valid_until": "2027-12-31"
+      }
+    },
+    {
+      "supplier_id": "SUP-002",
+      "legal_name": "Blue Anchor Engine Parts GmbH",
+      "eligibility": {
+        "supplier_id": "SUP-002",
+        "legal_name": "Blue Anchor Engine Parts GmbH",
+        "rfq_id": "RFQ-00057",
+        "vessel_id": "VSL-N1",
+        "status": "ELIGIBLE",
+        "checks": [
+          {
+            "check": "APPROVED_SUPPLIER",
+            "passed": true,
+            "detail": "JCDS approved this supplier.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-002",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "REGISTRATION_VALID",
+            "passed": true,
+            "detail": "Complete, and valid until 2030-11-30.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-002",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "NOT_BLACKLISTED",
+            "passed": true,
+            "detail": "Not blacklisted.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-002",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "NOT_A_DUPLICATE",
+            "passed": true,
+            "detail": "No open duplicate question.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-002",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "REQUIRED_CERTIFICATES",
+            "passed": true,
+            "detail": "The RFQ sets no mandatory certificates.",
+            "sources": []
+          },
+          {
+            "check": "TECHNICAL_REQUIREMENTS",
+            "passed": true,
+            "detail": "All 1 mandatory technical requirements met.",
+            "sources": [
+              {
+                "type": "DOCUMENT",
+                "id": "DOC-505FE0DD99",
+                "page": 2
+              }
+            ]
+          },
+          {
+            "check": "VESSEL_ASSIGNED",
+            "passed": true,
+            "detail": "Assigned to VSL-N1.",
+            "sources": [
+              {
+                "type": "ERP",
+                "id": "SUP-002",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "PROCUREMENT_READY",
+            "passed": true,
+            "detail": "Contact Card, bank check and quotation are in place.",
+            "sources": [
+              {
+                "type": "ERP",
+                "id": "SUP-002",
+                "page": null
+              }
+            ]
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Maximum pressure",
+            "kind": "TECHNICAL",
+            "mandatory": true,
+            "wanted": "at least 10 bar",
+            "offered": "12 bar",
+            "met": true,
+            "note": "Met.",
+            "source": {
+              "type": "DOCUMENT",
+              "id": "DOC-505FE0DD99",
+              "page": 2
+            }
+          },
+          {
+            "name": "Flow rate",
+            "kind": "TECHNICAL",
+            "mandatory": false,
+            "wanted": "at least 120 m3/h",
+            "offered": "110 m3/h",
+            "met": false,
+            "note": "Not met.",
+            "source": {
+              "type": "DOCUMENT",
+              "id": "DOC-505FE0DD99",
+              "page": 2
+            }
+          }
+        ],
+        "checked_on": "2026-12-29"
+      },
+      "status": "COMPLETE",
+      "rank": 2,
+      "total": "74.48",
+      "components": [
+        {
+          "component": "technical",
+          "weight": "30",
+          "score": "50.00",
+          "points": "15.00",
+          "basis": "DOCUMENTED",
+          "explanation": "1 of 2 technical requirements met.",
+          "sources": [
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-505FE0DD99",
+              "page": 2
+            },
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-505FE0DD99",
+              "page": 2
+            }
+          ]
+        },
+        {
+          "component": "price",
+          "weight": "25",
+          "score": "100.00",
+          "points": "25.00",
+          "basis": "QUOTED",
+          "explanation": "Lowest comparable total 3580.00 / this total 3580.00 USD.",
+          "sources": [
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-505FE0DD99",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "component": "delivery",
+          "weight": "20",
+          "score": "85.71",
+          "points": "17.14",
+          "basis": "OBSERVED",
+          "explanation": "12 of 14 deliveries on time, 2024-08-08 to 2026-11-08.",
+          "sources": [
+            {
+              "type": "DELIVERY_RECORDS",
+              "id": "SUP-002",
+              "page": null
+            }
+          ]
+        },
+        {
+          "component": "history",
+          "weight": "15",
+          "score": "98.89",
+          "points": "14.83",
+          "basis": "OBSERVED",
+          "explanation": "89 of 90 delivered items accepted, 2024-08-08 to 2026-11-08.",
+          "sources": [
+            {
+              "type": "DELIVERY_RECORDS",
+              "id": "SUP-002",
+              "page": null
+            }
+          ]
+        },
+        {
+          "component": "compliance",
+          "weight": "10",
+          "score": "25.00",
+          "points": "2.50",
+          "basis": "DOCUMENTED",
+          "explanation": "1 of 4 kinds of evidence held: Quality management certificate.",
+          "sources": [
+            {
+              "type": "DOCUMENT",
+              "id": "DOC-1E299823DD",
+              "page": null
+            }
+          ]
+        }
+      ],
+      "missing": [],
+      "promised": {
+        "delivery_days": 14,
+        "warranty_months": 24,
+        "valid_until": "2027-12-31"
+      }
+    },
+    {
+      "supplier_id": "SUP-020",
+      "legal_name": "Cheapest Pumps 04498E (fictional)",
+      "eligibility": {
+        "supplier_id": "SUP-020",
+        "legal_name": "Cheapest Pumps 04498E (fictional)",
+        "rfq_id": "RFQ-00057",
+        "vessel_id": "VSL-N1",
+        "status": "INELIGIBLE",
+        "checks": [
+          {
+            "check": "APPROVED_SUPPLIER",
+            "passed": true,
+            "detail": "JCDS approved this supplier.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-020",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "REGISTRATION_VALID",
+            "passed": true,
+            "detail": "Complete, and valid until 2027-12-29.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-020",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "NOT_BLACKLISTED",
+            "passed": true,
+            "detail": "Not blacklisted.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-020",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "NOT_A_DUPLICATE",
+            "passed": true,
+            "detail": "No open duplicate question.",
+            "sources": [
+              {
+                "type": "REGISTRY",
+                "id": "SUP-020",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "REQUIRED_CERTIFICATES",
+            "passed": true,
+            "detail": "The RFQ sets no mandatory certificates.",
+            "sources": []
+          },
+          {
+            "check": "TECHNICAL_REQUIREMENTS",
+            "passed": false,
+            "detail": "Maximum pressure: Not met.",
+            "sources": [
+              {
+                "type": "DOCUMENT",
+                "id": "DOC-7E115761BB",
+                "page": 2
+              }
+            ]
+          },
+          {
+            "check": "VESSEL_ASSIGNED",
+            "passed": true,
+            "detail": "Assigned to VSL-N1.",
+            "sources": [
+              {
+                "type": "ERP",
+                "id": "SUP-020",
+                "page": null
+              }
+            ]
+          },
+          {
+            "check": "PROCUREMENT_READY",
+            "passed": true,
+            "detail": "Contact Card, bank check and quotation are in place.",
+            "sources": [
+              {
+                "type": "ERP",
+                "id": "SUP-020",
+                "page": null
+              }
+            ]
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Maximum pressure",
+            "kind": "TECHNICAL",
+            "mandatory": true,
+            "wanted": "at least 10 bar",
+            "offered": "6 bar",
+            "met": false,
+            "note": "Not met.",
+            "source": {
+              "type": "DOCUMENT",
+              "id": "DOC-7E115761BB",
+              "page": 2
+            }
+          },
+          {
+            "name": "Flow rate",
+            "kind": "TECHNICAL",
+            "mandatory": false,
+            "wanted": "at least 120 m3/h",
+            "offered": "120 m3/h",
+            "met": true,
+            "note": "Met.",
+            "source": {
+              "type": "DOCUMENT",
+              "id": "DOC-7E115761BB",
+              "page": 2
+            }
+          }
+        ],
+        "checked_on": "2026-12-29"
+      },
+      "status": "EXCLUDED",
+      "rank": null,
+      "total": null,
+      "components": [],
+      "missing": [],
+      "promised": {
+        "delivery_days": 14,
+        "warranty_months": 24,
+        "valid_until": "2027-12-31"
+      }
+    }
+  ],
+  "evaluation_id": 3,
+  "created_by": "nina.northstar",
+  "created_at": "2026-12-29T11:39:38.250000Z"
+}

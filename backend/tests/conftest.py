@@ -10,14 +10,17 @@ from fastapi.testclient import TestClient
 from pymongo import MongoClient
 
 from app import bootstrap
-from app.config import AdminSettings, Settings
+from app.config import REPO_ROOT, AdminSettings, Settings
 from app.databases import JCDS_DATABASE, Databases, sql_connect
 from app.demo_data import CLIENTS
 from app.main import create_app
 from app.messaging import Topology, connect
+from app.model_gateway import MockProvider
 from app.tenancy import TenantContext
 from app.worker import SyncWorker, business_handler
 
+# scripts/test.ps1 copies this from the backend image.
+TESSDATA = REPO_ROOT / ".tessdata"
 SECRET = "test-only-secret-" + "x" * 32
 
 
@@ -32,6 +35,7 @@ def make_settings(**overrides) -> Settings:
         "registry_bluewake_password": "unit-test",
         "sql_northstar_password": "unit-test",
         "sql_bluewake_password": "unit-test",
+        "tessdata_dir": TESSDATA,
     }
     return Settings(_env_file=None, **(values | overrides))
 
@@ -107,6 +111,7 @@ def live():
         worker_poll_seconds=0.05,
         vessel_retry_max_seconds=1,
         health_timeout_seconds=5,
+        tessdata_dir=TESSDATA,
     )
     _drop_test_databases(admin)
 
@@ -117,11 +122,24 @@ def api(live):
         yield client
 
 
+class SwitchModel:
+    """The worker's model. A test may put another one inside."""
+
+    name = "test-model"
+
+    def __init__(self):
+        self.inner = MockProvider()
+
+    async def find_fields(self, request):
+        return await self.inner.find_fields(request)
+
+
 class WorkerThread:
     """The real worker, on queues of its own. It can be stopped and started again."""
 
     def __init__(self, settings: Settings):
         self.settings = settings
+        self.model = SwitchModel()
         self.topology = Topology(prefix=f"test-{uuid.uuid4().hex[:8]}.")
 
     def start(self) -> None:
@@ -134,7 +152,7 @@ class WorkerThread:
         self._loop, self._stop = asyncio.get_running_loop(), asyncio.Event()
         self._ready.set()
         databases = Databases(self.settings)
-        handler = business_handler(databases)
+        handler = business_handler(databases, self.model)
         try:
             await SyncWorker(self.settings, handler, self.topology, databases).run(self._stop)
         finally:

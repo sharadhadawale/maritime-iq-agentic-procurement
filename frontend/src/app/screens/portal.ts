@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { Client, PortalOrder, PortalRfq } from '../models';
-import { Messages, Screen, Status } from '../screen';
+import { Messages, requirementText, Screen, Status } from '../screen';
 
 @Component({
   selector: 'app-portal',
@@ -65,6 +65,12 @@ import { Messages, Screen, Status } from '../screen';
       <section class="panel">
         <h3>{{ r.title }}, for {{ name(r.client_id) }}</h3>
         <p>Delivery needed by {{ r.required_by }}. Prices in {{ r.currency }}.</p>
+        @if (r.delivery_terms) {
+          <p>Delivery terms: {{ r.delivery_terms }}</p>
+        }
+        @for (q of r.requirements; track $index) {
+          <p>{{ requirement(q) }}</p>
+        }
         <form (submit)="quote($event, r)">
           @for (l of r.lines; track l.line_no) {
             <label [for]="'price' + l.line_no">
@@ -167,6 +173,7 @@ import { Messages, Screen, Status } from '../screen';
   `,
 })
 export class Portal extends Screen {
+  protected readonly requirement = requirementText;
   protected readonly clientId = signal('');
   protected readonly chosenKey = signal('');
   private readonly filter = computed(() =>

@@ -1,19 +1,21 @@
 """RFQs, quotation comparison and purchase orders, in the client's SQL Server database."""
 
+import re
 from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.accounting import finance_verified
 from app.databases import Databases, Sql
-from app.demo_data import CURRENCIES, UNITS
+from app.demo_data import CURRENCIES, DELIVERY_TERMS, UNITS
 from app.dependencies import Buyer, ClientUser, Db, PoApprover, Tenant
 from app.eligibility import assess, today
 from app.errors import AppError
+from app.evaluation import require_mandatory
 from app.outbox import add_sql_audit, add_sql_event
 from app.tenancy import TenantContext
 
@@ -34,6 +36,30 @@ class LineIn(BaseModel):
     unit: Literal[UNITS]
 
 
+class Requirement(BaseModel):
+    """A technical limit, or a certificate that the supplier must hold."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["TECHNICAL", "CERTIFICATE"]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    operator: Literal["MIN", "MAX", "EQUALS"] | None = None
+    value: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
+    unit: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+    mandatory: bool = True
+
+    @model_validator(mode="after")
+    def _complete(self):
+        if self.kind == "CERTIFICATE":
+            if self.operator or self.value or self.unit:
+                raise ValueError("a certificate requirement has only a name")
+        elif not self.operator or not self.value:
+            raise ValueError("a technical requirement needs an operator and a value")
+        elif self.operator != "EQUALS" and not re.fullmatch(r"\d{1,12}(\.\d{1,6})?", self.value):
+            raise ValueError("a minimum or maximum must be a number")
+        return self
+
+
 class RfqIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -45,6 +71,8 @@ class RfqIn(BaseModel):
     budget: Money | None = Field(default=None, description="Internal. Never shown to suppliers")
     lines: list[LineIn] = Field(min_length=1, max_length=20)
     supplier_ids: list[str] = Field(min_length=1, max_length=10)
+    delivery_terms: Literal[DELIVERY_TERMS] | None = None
+    requirements: list[Requirement] = Field(default=[], max_length=20)
 
 
 class RfqSummary(BaseModel):
@@ -54,6 +82,7 @@ class RfqSummary(BaseModel):
     currency: str
     quote_due: date
     required_by: date
+    delivery_terms: str | None
     budget: Decimal | None
     status: str
     invited: int
@@ -83,6 +112,7 @@ class RankedQuotation(BaseModel):
 
 class RfqDetail(RfqSummary):
     lines: list[Line]
+    requirements: list[Requirement]
     invited_suppliers: list[str]
     quotations: list[RankedQuotation]
 
@@ -179,7 +209,8 @@ def _require_vessel(sql: Sql, supplier_id: str, vessel_id: str) -> int:
 
 
 _RFQS = """
-SELECT r.rfq_id, r.title, r.vessel_id, r.currency, r.quote_due, r.required_by, r.budget, r.status,
+SELECT r.rfq_id, r.title, r.vessel_id, r.currency, r.quote_due, r.required_by,
+       r.delivery_terms, r.budget, r.status,
        (SELECT COUNT(*) FROM procurement.rfq_invitation i WHERE i.rfq_id = r.rfq_id) AS invited,
        (SELECT COUNT(*) FROM procurement.quotation q WHERE q.rfq_id = r.rfq_id) AS quoted
 FROM procurement.rfq r
@@ -202,6 +233,11 @@ def _rfq_detail(sql: Sql, rfq_id: str) -> RfqDetail:
         "ORDER BY line_no",
         rfq_id,
     )
+    requirements = sql.rows(
+        "SELECT kind, name, operator, value, unit, mandatory FROM procurement.rfq_requirement "
+        "WHERE rfq_id = ? ORDER BY requirement_no",
+        rfq_id,
+    )
     invited = sql.rows(
         "SELECT m.jcds_supplier_id FROM procurement.rfq_invitation i "
         "JOIN procurement.supplier_master m ON m.supplier_key = i.supplier_key "
@@ -218,6 +254,7 @@ def _rfq_detail(sql: Sql, rfq_id: str) -> RfqDetail:
     return RfqDetail(
         **rfq,
         lines=lines,
+        requirements=requirements,
         invited_suppliers=[i["jcds_supplier_id"] for i in invited],
         quotations=rank_quotations(quotations),
     )
@@ -249,8 +286,8 @@ async def create_rfq(body: RfqIn, user: Buyer, tenant: Tenant, db: Db) -> RfqDet
         rfq_id = f"RFQ-{number:05d}"
         sql.run(
             "INSERT INTO procurement.rfq (rfq_id, title, vessel_id, currency, quote_due, "
-            "required_by, budget, status, version, created_by) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, 'OPEN', 1, ?)",
+            "required_by, budget, delivery_terms, status, version, created_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', 1, ?)",
             rfq_id,
             body.title,
             body.vessel_id,
@@ -258,6 +295,7 @@ async def create_rfq(body: RfqIn, user: Buyer, tenant: Tenant, db: Db) -> RfqDet
             body.quote_due,
             body.required_by,
             body.budget,
+            body.delivery_terms,
             user.user_id,
         )
         for number, line in enumerate(body.lines, 1):
@@ -269,6 +307,14 @@ async def create_rfq(body: RfqIn, user: Buyer, tenant: Tenant, db: Db) -> RfqDet
                 line.item,
                 line.quantity,
                 line.unit,
+            )
+        for number, requirement in enumerate(body.requirements, 1):
+            sql.run(
+                "INSERT INTO procurement.rfq_requirement (rfq_id, requirement_no, kind, name, "
+                "operator, value, unit, mandatory) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                rfq_id,
+                number,
+                *requirement.model_dump().values(),
             )
         for supplier_id in supplier_ids:
             sql.run(
@@ -324,22 +370,27 @@ async def get_order(po_id: str, _: ClientUser, tenant: Tenant, db: Db) -> Order:
     return await db.sql_transaction(tenant, lambda sql: _order(sql, po_id))
 
 
-async def _quotation_supplier(db: Databases, tenant: TenantContext, quotation_id: str) -> str:
+async def _quotation_owner(
+    db: Databases, tenant: TenantContext, quotation_id: str
+) -> tuple[str, str]:
     rows = await db.sql(
         tenant,
-        "SELECT m.jcds_supplier_id FROM procurement.quotation q JOIN procurement.supplier_master m "
-        "ON m.supplier_key = q.supplier_key WHERE q.quotation_id = ?",
+        "SELECT m.jcds_supplier_id, q.rfq_id FROM procurement.quotation q "
+        "JOIN procurement.supplier_master m ON m.supplier_key = q.supplier_key "
+        "WHERE q.quotation_id = ?",
         (quotation_id,),
     )
     if not rows:
         raise AppError(404, "quotation_not_found", "Quotation not found.")
-    return rows[0]["jcds_supplier_id"]
+    return rows[0]["jcds_supplier_id"], rows[0]["rfq_id"]
 
 
 @router.post("/purchase-orders", status_code=201)
 async def create_order(body: OrderIn, user: Buyer, tenant: Tenant, db: Db) -> Order:
-    supplier_id = await _quotation_supplier(db, tenant, body.quotation_id)
+    supplier_id, rfq_id = await _quotation_owner(db, tenant, body.quotation_id)
     await require_eligible(db, tenant, [supplier_id])
+    # The lowest price cannot buy its way past a mandatory requirement.
+    await require_mandatory(db, tenant, rfq_id, supplier_id)
 
     def work(sql: Sql) -> Order:
         # The RFQ is locked, so its quotation cannot be revised meanwhile.
@@ -402,6 +453,7 @@ async def decide_order(
     if body.decision == "APPROVE":
         # Things may have changed since the order was written.
         await require_eligible(db, tenant, [current.supplier_id])
+        await require_mandatory(db, tenant, current.rfq_id, current.supplier_id)
 
     def work(sql: Sql) -> Order:
         row = sql.one(

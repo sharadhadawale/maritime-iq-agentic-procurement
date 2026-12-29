@@ -170,9 +170,11 @@ describe('App', () => {
     await answer('/registration-requests', []);
     expect(menu()).toEqual([
       'Company Registry',
+      'Documents',
       'Contact Card',
       'Accounting',
       'Procurement',
+      'Supplier evaluation',
       'Synchronisation',
     ]);
     await signIn('sam', [], ['supplier']);
@@ -325,5 +327,139 @@ describe('App', () => {
     expect(page.querySelector('[role=alert]')?.textContent).toContain('session has ended');
     expect(menu()).toEqual([]);
     flushHealth();
+  });
+
+  const RULES = {
+    kinds: [
+      { kind: 'REGISTRATION', label: 'Registration', commercial: false, linked_to_rfq: false },
+      { kind: 'QUOTATION', label: 'Quotation', commercial: true, linked_to_rfq: true },
+    ],
+    file_types: ['.pdf'],
+    max_upload_mb: 10,
+    max_pages: 40,
+  };
+  const DRAFT = {
+    document_id: 'DOC-1',
+    owner_id: 'SUP-001',
+    kind: 'REGISTRATION',
+    kind_label: 'Registration',
+    filename: 'form.pdf',
+    version: 1,
+    status: 'NEEDS_REVIEW',
+    uploaded_by: 'nina',
+    uploaded_at: '2026-12-29T10:00:00Z',
+    rfq_id: null,
+    superseded_by: null,
+    issue_count: 1,
+    record_version: 2,
+    size: 10,
+    failure: null,
+    read_by: 'OCR',
+    page_count: 1,
+    bank_lines_removed: 1,
+    from_cache: false,
+    model: null,
+    fields: [
+      {
+        name: 'supplier_name',
+        required: true,
+        status: 'VALID',
+        value: 'Any Co',
+        page: 1,
+        quote: 'Supplier: Any Co',
+        method: 'RULE',
+        note: null,
+      },
+      {
+        name: 'country',
+        required: true,
+        status: 'MISSING',
+        value: null,
+        page: null,
+        quote: null,
+        method: null,
+        note: null,
+      },
+    ],
+    issues: [{ code: 'INCOMPLETE', field: 'country', message: 'Not stated.' }],
+    review: null,
+    can_review: true,
+    can_download: false,
+  };
+
+  it('lets a verifier choose a client, see the evidence and correct a draft', async () => {
+    flushHealth();
+    await signIn('joan', [NORTHSTAR], ['jcds_verifier']);
+    await answer('/jcds/registration-requests', []);
+    await answer('/jcds/suppliers', []);
+    expect(menu()).toEqual(['Supplier approval', 'Duplicate suppliers']);
+    await openAs(NORTHSTAR);
+    await answer('/jcds/registration-requests', []);
+    await answer('/jcds/suppliers', []);
+    await press('Document review');
+    await answer('/document-rules', RULES);
+    await answer('/documents', [DRAFT]);
+    expect(page.querySelector('[type="file"]')).toBeNull();
+    await press('form.pdf');
+    await answer('/documents/DOC-1', DRAFT);
+    await answer('/documents/DOC-1/pages', [
+      { page: 1, method: 'OCR', text: 'Title\nSupplier: Any Co\nEnd' },
+    ]);
+    expect(page.textContent).toContain('text recognition (OCR)');
+    expect(page.textContent).not.toContain('Download original');
+    await press('Show on page 1');
+    expect(page.querySelector('mark')?.textContent).toBe('Supplier: Any Co');
+    await submit({ country: 'Japan', reason: 'Seen on the form' });
+    const sent = http.expectOne('/api/v1/documents/DOC-1/review').request;
+    expect(sent.body).toEqual({
+      expected_version: 2,
+      decision: 'ACCEPT',
+      reason: 'Seen on the form',
+      corrections: { country: 'Japan' },
+    });
+  });
+
+  it('shows no score for an excluded supplier and says why', async () => {
+    flushHealth();
+    await signIn('nina', [NORTHSTAR], ['buyer']);
+    await openAs(NORTHSTAR);
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    await press('Supplier evaluation');
+    await answer('/rfqs', [{ rfq_id: 'RFQ-00001', title: 'Pumps' }]);
+    await answer('/suppliers', []);
+    await answer('/vessels', []);
+    await answer('/scoring-policy', { version: '1', weights: { price: '25' } });
+    await choose('#rfq', 'RFQ-00001');
+    await answer('/rfqs/RFQ-00001/comparison', {
+      rfq_id: 'RFQ-00001',
+      currency: 'USD',
+      delivery_terms: 'DAP',
+      offers: [],
+    });
+    const failed = { check: 'TECHNICAL_REQUIREMENTS', passed: false, detail: 'Pressure: Not met.' };
+    await answer('/rfqs/RFQ-00001/evaluations', [
+      {
+        evaluation_id: 1,
+        policy_version: '2026.1',
+        created_by: 'nina',
+        created_at: '2026-12-29T10:00:00Z',
+        suppliers: [
+          {
+            supplier_id: 'SUP-009',
+            legal_name: 'Cheap Co',
+            status: 'EXCLUDED',
+            rank: null,
+            total: null,
+            missing: [],
+            components: [],
+            eligibility: { checks: [failed] },
+          },
+        ],
+      },
+    ]);
+    expect(page.textContent).toContain('Excluded');
+    await press('Cheap Co');
+    expect(page.textContent).toContain('Pressure: Not met.');
   });
 });

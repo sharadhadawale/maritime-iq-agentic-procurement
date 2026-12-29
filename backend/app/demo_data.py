@@ -42,3 +42,7 @@ BANKS = [
 ]
 CURRENCIES = ("USD", "EUR", "GBP", "SGD")
 UNITS = ("EA", "SET", "KG", "L", "M")
+# Incoterms 2020
+DELIVERY_TERMS = (
+    "EXW", "FCA", "FAS", "FOB", "CFR", "CIF", "CPT", "CIP", "DAP", "DPU", "DDP"
+)  # fmt: skip

@@ -1,0 +1,112 @@
+{
+  "document_id": "DOC-5372132B90",
+  "owner_id": "SUP-001",
+  "kind": "REGISTRATION",
+  "kind_label": "Supplier registration form",
+  "filename": "registration-form.pdf",
+  "version": 1,
+  "status": "ACCEPTED",
+  "uploaded_by": "nina.northstar",
+  "uploaded_at": "2026-12-29T11:39:17.245000Z",
+  "rfq_id": null,
+  "superseded_by": null,
+  "issue_count": 0,
+  "record_version": 3,
+  "sha256": "fa0210d48b1efa9ff1b79d75f3464f29b592b6093c64513943f55a2770819279",
+  "size": 3864,
+  "failure": null,
+  "read_by": "TEXT",
+  "page_count": 2,
+  "bank_lines_removed": 3,
+  "from_cache": false,
+  "model": null,
+  "fields": [
+    {
+      "name": "supplier_name",
+      "required": true,
+      "status": "VALID",
+      "value": "Harbour Crest Marine Supplies Ltd",
+      "page": 1,
+      "quote": "Legal name: Harbour Crest Marine Supplies Ltd",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-5372132B90"
+    },
+    {
+      "name": "registration_number",
+      "required": true,
+      "status": "VALID",
+      "value": "FICT-REG-001",
+      "page": 1,
+      "quote": "Registration number: FICT-REG-001",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-5372132B90"
+    },
+    {
+      "name": "country",
+      "required": true,
+      "status": "VALID",
+      "value": "Singapore",
+      "page": 1,
+      "quote": "Country of registration: Singapore",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-5372132B90"
+    },
+    {
+      "name": "contact_name",
+      "required": false,
+      "status": "VALID",
+      "value": "Asha Demo",
+      "page": 1,
+      "quote": "Contact person: Asha Demo",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-5372132B90"
+    },
+    {
+      "name": "contact_email",
+      "required": false,
+      "status": "VALID",
+      "value": "asha@harbourcrest.example",
+      "page": 1,
+      "quote": "Email: asha@harbourcrest.example",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-5372132B90"
+    },
+    {
+      "name": "contact_phone",
+      "required": false,
+      "status": "VALID",
+      "value": "+65 5550 0101",
+      "page": 1,
+      "quote": "Telephone: +65 5550 0101",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-5372132B90"
+    },
+    {
+      "name": "product_scope",
+      "required": false,
+      "status": "VALID",
+      "value": "Cooling water pumps and seal kits",
+      "page": 1,
+      "quote": "Products and services: Cooling water pumps and seal kits",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-5372132B90"
+    }
+  ],
+  "issues": [],
+  "review": {
+    "decision": "ACCEPT",
+    "by": "joan.jcds",
+    "at": "2026-12-29T11:39:28.096943Z",
+    "reason": "Checked against the form",
+    "corrected": []
+  },
+  "can_review": false,
+  "can_download": false
+}

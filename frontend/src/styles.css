@@ -279,6 +279,37 @@ legend {
   gap: 0.5rem;
   margin: 0.4rem 0;
 }
+.need {
+  display: grid;
+  grid-template-columns: 1fr 6.5rem 6rem 5rem auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+textarea {
+  width: 100%;
+  min-height: 5rem;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #7c919f;
+  border-radius: 4px;
+  color: var(--ink);
+}
+.source {
+  max-height: 26rem;
+  overflow: auto;
+  margin: 0.4rem 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fafbfc;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.source mark {
+  background: #ffe49a;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -348,7 +379,16 @@ button:disabled {
   nav button[aria-current] {
     border-bottom-color: var(--brass);
   }
-  .line {
+  .line,
+  .need {
     grid-template-columns: 1fr 1fr;
   }
+}
+.pair {
+  margin: 0.8rem 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+h4 {
+  margin: 0.8rem 0 0.3rem;
 }

@@ -81,6 +81,24 @@ def say(text):
     print(f"  {text}", flush=True)
 
 
+def settle_duplicates(supplier_id):
+    """Demo companies have similar names, so the verifier is asked about them."""
+    asked = [
+        p
+        for p in send("GET", "/jcds/duplicates", "joan.jcds")
+        if p["status"] == "PENDING" and supplier_id in p["pair_id"].split(":")
+    ]
+    for pair in asked:
+        body = {
+            "decision": "DIFFERENT_COMPANIES",
+            "expected_version": pair["version"],
+            "reason": "Separate demo companies with different registration numbers",
+        }
+        send("POST", f"/jcds/duplicates/{pair['pair_id']}/decision", "joan.jcds", body=body)
+    if asked:
+        say(f"joan.jcds answered {len(asked)} question(s) about similar company names")
+
+
 def approve_request(request_id):
     path = f"/jcds/registration-requests/{request_id}/decision"
     received = wait(
@@ -91,6 +109,7 @@ def approve_request(request_id):
             status="SUBMITTED",
         ),
     )
+    settle_duplicates(received["supplier_id"])
     body = {"action": "VERIFY", "expected_version": received["version"]}
     verified = send("POST", path, "joan.jcds", body=body)
     say("joan.jcds verified it")

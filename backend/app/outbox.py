@@ -63,6 +63,19 @@ async def add_event(
     )
 
 
+async def notify_subscribers(
+    db: Databases, session, supplier_id: str, version: int, skip: str | None = None
+) -> None:
+    """Tells every client that uses the supplier that its shared record changed."""
+    async for s in db.jcds.supplier_subscriptions.find(
+        {"supplier_id": supplier_id}, session=session
+    ):
+        if s["client_id"] != skip:
+            await add_event(
+                db.jcds, session, "supplier.profile_changed", s["client_id"], supplier_id, version
+            )
+
+
 def add_sql_event(sql: Sql, event_type: str, aggregate_id: str, version: int) -> None:
     sql.run(
         "INSERT INTO procurement.outbox (event_id, event_type, aggregate_id, "

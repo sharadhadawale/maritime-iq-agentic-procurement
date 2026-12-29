@@ -115,3 +115,73 @@ sequenceDiagram
     O-->>W: The same event ID again
     W->>O: PROCESSED
 ```
+
+## 6. Document reading and review
+
+```mermaid
+sequenceDiagram
+    actor Staff as Client staff
+    participant A as API
+    participant Reg as Client registry
+    participant W as Worker
+    participant P as Reader (separate process)
+    participant M as Model (optional)
+    actor R as Reviewer
+    Staff->>A: File, owner, kind
+    A->>A: Check access, type, size and hash
+    A->>Reg: File, record and event, one transaction
+    Reg-->>W: document.received
+    W->>Reg: Is the owner still available to this client?
+    alt This client's cache has the result
+        Reg->>W: Stored pages and fields
+    else
+        W->>P: File, without any passwords
+        P->>W: Pages, with bank lines removed
+        W->>W: Find fields by rule
+        opt Provider is claude, and a permitted field is missing
+            W->>M: Page text and the wanted fields
+            M->>W: Exact words and page
+            W->>W: Drop anything not on that page
+        end
+    end
+    W->>Reg: NEEDS_REVIEW, or FAILED with a reason
+    R->>A: Accept, correct or reject
+    A->>Reg: Evidence and audit. The supplier record is not touched
+```
+
+## 7. Duplicate question
+
+```mermaid
+sequenceDiagram
+    participant W as Worker
+    participant J as JCDS
+    actor V as JCDS verifier
+    W->>J: New registration: compare with every supplier
+    J->>J: Record a question for each match
+    V->>J: Verify the registration
+    J-->>V: 409, answer the duplicate question first
+    alt Different companies
+        V->>J: Answer with a reason
+        V->>J: Verify: continues as usual
+    else Same company
+        V->>J: Answer with a reason
+        Note over J: The later supplier stays blocked. Nothing is merged
+    end
+```
+
+## 8. Evaluation
+
+```mermaid
+sequenceDiagram
+    actor B as Buyer
+    participant E as Evaluation
+    participant Reg as Registry and JCDS
+    participant S as Procurement (SQL)
+    B->>E: Calculate scores for an RFQ
+    E->>S: Requirements, quotations, delivery records
+    E->>Reg: Supplier status and accepted documents
+    E->>E: Mandatory checks: exclude failures
+    E->>E: Five components for the rest
+    E->>S: Save result, evidence and policy version (cannot be changed)
+    E->>B: COMPLETE, HUMAN_REVIEW or EXCLUDED, with reasons
+```

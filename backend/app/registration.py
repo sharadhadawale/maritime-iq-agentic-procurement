@@ -5,7 +5,6 @@ sends an event, and JCDS keeps its own index entry for verification and approval
 The decision travels back the same way.
 """
 
-import re
 import uuid
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -13,14 +12,15 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from pymongo.errors import DuplicateKeyError
-from rapidfuzz import fuzz
 
 from app.databases import Databases, mongo_transaction
 from app.dependencies import Approver, ClientUser, Db, JcdsUser, Staff, SupplierId, Tenant
+from app.duplicates import look_for, require_no_open_question
 from app.eligibility import check_transition, supplier_state, today
 from app.errors import AppError
 from app.messaging import Event
-from app.outbox import add_audit, add_event, now
+from app.names import reference_key
+from app.outbox import add_audit, add_event, notify_subscribers, now
 from app.tenancy import TenantContext
 
 router = APIRouter(prefix="/api/v1")
@@ -37,7 +37,6 @@ PROFILE_FIELDS = (
     "registration_number",
     "certificate_expiry",
 )
-SIMILAR_NAME = 85  # percent; advice for the verifier only
 
 
 class SupplierDetails(BaseModel):
@@ -119,11 +118,6 @@ class DirectoryEntry(BaseModel):
     country: str
     category: str
     subscribed: bool
-
-
-def reference_key(value: str | None) -> str | None:
-    """'SG-12 34' and 'sg1234' are the same reference."""
-    return re.sub(r"[^a-z0-9]", "", value.lower()) or None if value else None
 
 
 def _view(record: dict[str, Any]) -> dict[str, Any]:
@@ -311,20 +305,6 @@ async def _exact_match(db: Databases, details: dict[str, Any], session) -> dict[
     return await db.jcds.suppliers.find_one({"$or": keys}, session=session)
 
 
-async def _similar(db: Databases, name: str, exclude: set[str | None]) -> list[dict[str, Any]]:
-    scored = [
-        {
-            "supplier_id": s["_id"],
-            "legal_name": s["legal_name"],
-            "similarity": round(fuzz.token_sort_ratio(name.lower(), s["legal_name"].lower())),
-        }
-        async for s in db.jcds.suppliers.find({}, {"legal_name": 1})
-        if s["_id"] not in exclude
-    ]
-    close = [s for s in scored if s["similarity"] >= SIMILAR_NAME]
-    return sorted(close, key=lambda s: -s["similarity"])[:5]
-
-
 async def _is_free(jcds, supplier: dict[str, Any] | None, request_id: str, session) -> bool:
     """True when nobody else's open request or approval depends on this supplier."""
     if not supplier or supplier["status"] not in ("PENDING_VERIFICATION", "REJECTED"):
@@ -382,8 +362,8 @@ async def receive_submission(db: Databases, event: Event) -> None:
                     session=session,
                 )
         similar = []
-        if record["type"] == "NEW":
-            similar = await _similar(db, details["legal_name"], {supplier_id, matched})
+        if record["type"] == "NEW" and not matched:
+            similar = await look_for(db, session, {"_id": supplier_id} | details)
         history = (existing or {}).get("history", [])
         await jcds.registration_requests.replace_one(
             {"_id": record["_id"]},
@@ -437,18 +417,6 @@ async def list_jcds_requests(
     return [await _jcds_view(db, r) async for r in found]
 
 
-async def _notify_subscribers(
-    db: Databases, session, supplier_id: str, version: int, skip: str | None = None
-) -> None:
-    async for s in db.jcds.supplier_subscriptions.find(
-        {"supplier_id": supplier_id}, session=session
-    ):
-        if s["client_id"] != skip:
-            await add_event(
-                db.jcds, session, "supplier.profile_changed", s["client_id"], supplier_id, version
-            )
-
-
 async def _approve(db: Databases, session, record: dict[str, Any]) -> str:
     """Applies an approved request to the shared supplier. Returns the supplier id."""
     jcds, client_id = db.jcds, record["client_id"]
@@ -485,7 +453,7 @@ async def _approve(db: Databases, session, record: dict[str, Any]) -> str:
         await jcds.suppliers.update_one(
             {"_id": supplier_id}, {"$set": changes | {"profile_version": version}}, session=session
         )
-        await _notify_subscribers(db, session, supplier_id, version, skip=client_id)
+        await notify_subscribers(db, session, supplier_id, version, skip=client_id)
     await jcds.supplier_subscriptions.update_one(
         {"_id": f"{client_id}:{supplier_id}"},
         {"$set": {"client_id": client_id, "supplier_id": supplier_id}},
@@ -530,6 +498,8 @@ async def decide(request_id: str, body: DecisionIn, user: JcdsUser, db: Db) -> J
         record |= {"status": target, "version": record["version"] + 1, "updated_at": now()}
         record["history"] = [*record["history"], _entry(target, user.user_id, body.reason)]
         own_new_supplier = record["type"] == "NEW" and not record["matched_supplier_id"]
+        if own_new_supplier and body.action in ("VERIFY", "APPROVE"):
+            await require_no_open_question(db, session, record["supplier_id"])
         if body.action == "VERIFY":
             record["verified_by"] = user.user_id
             if own_new_supplier:
@@ -597,7 +567,7 @@ async def _set_blacklist(
             session=session,
         )
         await add_audit(jcds, session, actor, f"SUPPLIER_{target}", supplier_id, reason=reason)
-        await _notify_subscribers(db, session, supplier_id, version)
+        await notify_subscribers(db, session, supplier_id, version)
 
     await mongo_transaction(jcds, work)
     return {"supplier_id": supplier_id, "status": target}
@@ -641,6 +611,6 @@ async def notify_expired(db: Databases) -> None:
                 session=session,
             )
             if changed.modified_count:
-                await _notify_subscribers(db, session, supplier["_id"], version)
+                await notify_subscribers(db, session, supplier["_id"], version)
 
         await mongo_transaction(db.jcds, work)

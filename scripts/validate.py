@@ -22,6 +22,7 @@ from app.databases import Databases  # noqa: E402
 from app.demo_data import CLIENTS  # noqa: E402
 from app.messaging import Event, Topology, connect, publish  # noqa: E402
 from app.tenancy import TenantContext  # noqa: E402
+from demo_documents import read, sample  # noqa: E402
 
 LONG_RUNNING = {"mongodb", "sqlserver", "rabbitmq", "api", "worker", "web"}
 WEB = "http://127.0.0.1:4200"
@@ -178,6 +179,10 @@ def main() -> int:
     report("All services are healthy again", healthy)
     report("Worker reconnects and processes an event", asyncio.run(probe_worker()))
     report("The saved card reaches every system afterwards", wait_for(lambda: in_sync(version), 60))
+    scan = read("03-quality-certificate-scan.pdf", sample(3), "SUP-002", "QUALITY_CERTIFICATE")
+    found = {f["name"]: f["value"] for f in scan["fields"]}
+    ok = (scan["read_by"], found["certificate_number"]) == ("OCR", "FICT-QM-2002")
+    report("Worker container reads a scan with OCR", ok)
     after = asyncio.run(read_counts())
     report("Data is still there after the restarts", before == after, str(after))
 

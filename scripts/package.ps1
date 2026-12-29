@@ -1,5 +1,5 @@
 # Zips the committed files only, so .env, .venv and node_modules can never get in.
-param([string]$Phase = 'P1')
+param([string]$Phase = 'P2')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 if (git -C $root status --porcelain) { throw 'Commit your changes first: the package holds committed files only.' }

@@ -5,6 +5,9 @@
 *.pem
 *.key
 
+# OCR data, copied from the backend image for tests on Windows
+.tessdata/
+
 # Python
 .venv/
 venv/

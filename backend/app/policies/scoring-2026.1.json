@@ -1,0 +1,19 @@
+{
+  "version": "2026.1",
+  "weights": {
+    "technical": 30,
+    "price": 25,
+    "delivery": 20,
+    "history": 15,
+    "compliance": 10
+  },
+  "on_missing_data": "HUMAN_REVIEW",
+  "latest_records": 20,
+  "minimum_records": 3,
+  "compliance_evidence": [
+    { "name": "Quality management certificate", "certificate_type": "Quality management" },
+    { "name": "Environmental management certificate", "certificate_type": "Environmental management" },
+    { "name": "Product liability insurance", "certificate_type": "Product liability" },
+    { "name": "Evaluation questionnaire", "kind": "QUESTIONNAIRE" }
+  ]
+}

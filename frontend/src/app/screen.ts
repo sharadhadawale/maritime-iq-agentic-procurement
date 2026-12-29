@@ -3,6 +3,7 @@ import { Component, computed, DestroyRef, Directive, inject, input, signal } fro
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, exhaustMap, interval, merge, of, Subject, switchMap } from 'rxjs';
 import { Api, messageOf, Method } from './api';
+import { Requirement } from './models';
 
 /** The worker finishes changes in the background, so open screens refresh themselves. */
 const REFRESH_MS = 4000;
@@ -112,8 +113,25 @@ const GOOD = [
   'ACKNOWLEDGED',
   'ACTIVE',
   'ONLINE',
+  'ACCEPTED',
+  'VALID',
+  'COMPLETE',
+  'DIFFERENT_COMPANIES',
+  'PASSED',
 ];
-const BAD = ['REJECTED', 'BLACKLISTED', 'FAILED', 'EXPIRED', 'BEHIND'];
+const BAD = [
+  'REJECTED',
+  'BLACKLISTED',
+  'FAILED',
+  'EXPIRED',
+  'BEHIND',
+  'INELIGIBLE',
+  'EXCLUDED',
+  'EXACT_MATCH',
+  'SAME_COMPANY',
+  'CONFLICT',
+  'INVALID',
+];
 const WAITING = [
   'SUBMITTED',
   'RETURNED',
@@ -124,11 +142,27 @@ const WAITING = [
   'OFFLINE',
   'BLOCKED',
   'NO_CARD',
+  'RECEIVED',
+  'PROCESSING',
+  'NEEDS_REVIEW',
+  'HUMAN_REVIEW',
+  'INCOMPLETE',
+  'MISSING',
+  'AMBIGUOUS',
+  'POTENTIAL_DUPLICATE',
+  'NOT_PROVEN',
 ];
 
 export function words(value: string): string {
   const text = value.toLowerCase().replaceAll('_', ' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function requirementText(r: Requirement): string {
+  const strength = r.mandatory ? 'mandatory' : 'desirable';
+  if (r.kind === 'CERTIFICATE') return `Certificate: ${r.name} (${strength})`;
+  const sign = { MIN: 'at least', MAX: 'at most', EQUALS: 'exactly' }[r.operator ?? 'EQUALS'];
+  return `${r.name}: ${sign} ${r.value} ${r.unit ?? ''}`.trim() + ` (${strength})`;
 }
 
 @Component({

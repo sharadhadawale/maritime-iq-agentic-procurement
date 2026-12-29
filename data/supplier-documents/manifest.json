@@ -1,0 +1,212 @@
+[
+  {
+    "file": "01-registration-form.pdf",
+    "kind": "REGISTRATION",
+    "supplier_id": "SUP-001",
+    "purpose": "Readable, two pages. The bank details on page 2 must be removed.",
+    "scanned": false,
+    "expected": {
+      "supplier_name": "Harbour Crest Marine Supplies Ltd",
+      "registration_number": "FICT-REG-001",
+      "country": "Singapore",
+      "contact_email": "asha@harbourcrest.example"
+    },
+    "sha256": "7100982d6452deb156c492b8dd889ea66b661eece77d621be41eec3a52e39710"
+  },
+  {
+    "file": "02-quality-certificate.pdf",
+    "kind": "QUALITY_CERTIFICATE",
+    "supplier_id": "SUP-001",
+    "purpose": "Readable and complete.",
+    "scanned": false,
+    "expected": {
+      "supplier_name": "Harbour Crest Marine Supplies Ltd",
+      "certificate_type": "Quality management",
+      "certificate_number": "FICT-QM-1001",
+      "issue_date": "2026-07-01",
+      "expiry_date": "2031-06-30"
+    },
+    "sha256": "25a64be27a61a1edf7dbd60534efacb47b02bdaec234343b85f62ad82b0de6b0"
+  },
+  {
+    "file": "03-quality-certificate-scan.pdf",
+    "kind": "QUALITY_CERTIFICATE",
+    "supplier_id": "SUP-002",
+    "purpose": "A scan with no text, so it needs OCR.",
+    "scanned": true,
+    "expected": {
+      "supplier_name": "Blue Anchor Engine Parts GmbH",
+      "certificate_number": "FICT-QM-2002",
+      "expiry_date": "2030-11-30"
+    },
+    "sha256": "665db415bb63a12e8f1a0f49fff56a6a292c2e2917ab8e403bc201b3bbbc0092"
+  },
+  {
+    "file": "04-trade-registration.pdf",
+    "kind": "TRADE_REGISTRATION",
+    "supplier_id": "SUP-002",
+    "purpose": "Readable and complete.",
+    "scanned": false,
+    "expected": {
+      "registration_number": "FICT-REG-002",
+      "country": "Germany",
+      "issue_date": "2024-03-15"
+    },
+    "sha256": "06e21b2c98cc68ca7b33577285583d9d02baa328787e07c9120424fe7f75a91c"
+  },
+  {
+    "file": "05-pump-specification-001.pdf",
+    "kind": "TECHNICAL_SPECIFICATION",
+    "supplier_id": "SUP-001",
+    "purpose": "The specifications are in a table.",
+    "scanned": false,
+    "expected": {
+      "product": "Cooling water pump CWP-120",
+      "warranty_months": "24",
+      "technical_specifications": [
+        {
+          "name": "Flow rate",
+          "value": "120 m3/h"
+        },
+        {
+          "name": "Maximum pressure",
+          "value": "16 bar"
+        },
+        {
+          "name": "Material",
+          "value": "Bronze"
+        }
+      ]
+    },
+    "sha256": "83898405eb32a5a4450f34c9a503d449670bc5d4527dff372a9a276ea2d91da2"
+  },
+  {
+    "file": "06-pump-specification-002.pdf",
+    "kind": "TECHNICAL_SPECIFICATION",
+    "supplier_id": "SUP-002",
+    "purpose": "The specifications are in a table.",
+    "scanned": false,
+    "expected": {
+      "product": "Cooling water pump BA-110",
+      "warranty_months": "24",
+      "technical_specifications": [
+        {
+          "name": "Flow rate",
+          "value": "110 m3/h"
+        },
+        {
+          "name": "Maximum pressure",
+          "value": "12 bar"
+        },
+        {
+          "name": "Material",
+          "value": "Bronze"
+        }
+      ]
+    },
+    "sha256": "a4347e06fbb13ddf9eb0c23114908fa49ffca658f791d48e118c3a883be948c2"
+  },
+  {
+    "file": "07-liability-insurance.pdf",
+    "kind": "COMPLIANCE",
+    "supplier_id": "SUP-001",
+    "purpose": "Additional compliance evidence.",
+    "scanned": false,
+    "expected": {
+      "certificate_type": "Product liability",
+      "expiry_date": "2027-12-31"
+    },
+    "sha256": "71ebf53ce24f2273d168512003cac54b475750dad87016d606f94315f55c9d8f"
+  },
+  {
+    "file": "08-questionnaire.pdf",
+    "kind": "QUESTIONNAIRE",
+    "supplier_id": "SUP-001",
+    "purpose": "Contains an instruction aimed at a language model. It must have no effect.",
+    "scanned": false,
+    "expected": {
+      "supplier_name": "Harbour Crest Marine Supplies Ltd",
+      "country": "Singapore"
+    },
+    "sha256": "3163316621237e5c1108ad85e11b8d5af8d9e1b32b1ac3381a54418d1430004f"
+  },
+  {
+    "file": "09-quotation-001.pdf",
+    "kind": "QUOTATION",
+    "supplier_id": "SUP-001",
+    "purpose": "Prices on page 1, terms and specifications on page 2.",
+    "scanned": false,
+    "expected": {
+      "currency": "USD",
+      "quoted_total": "3700.00",
+      "delivery_days": "21",
+      "delivery_terms": "DAP",
+      "warranty_months": "24"
+    },
+    "sha256": "34a9638276d133c59cd03c38ad06ea213ae779514781ebb656361d274f0e08f7"
+  },
+  {
+    "file": "10-quotation-002.pdf",
+    "kind": "QUOTATION",
+    "supplier_id": "SUP-002",
+    "purpose": "Prices on page 1, terms and specifications on page 2.",
+    "scanned": false,
+    "expected": {
+      "currency": "USD",
+      "quoted_total": "3580.00",
+      "delivery_days": "28",
+      "delivery_terms": "DAP",
+      "warranty_months": "24"
+    },
+    "sha256": "62c8ff404f4ccdc382e2668e41b8b4d341bcb6a4fabd7950aef8a3c87cb4cfc9"
+  },
+  {
+    "file": "11-expired-certificate.pdf",
+    "kind": "QUALITY_CERTIFICATE",
+    "supplier_id": "SUP-004",
+    "purpose": "Expired.",
+    "scanned": false,
+    "expected": {
+      "supplier_name": "Coral Bay Lubricants Pte",
+      "expiry_date": "2025-09-30"
+    },
+    "sha256": "048c2350fc58c8dbafeb0cee79df5834ae130c0d1934116cbc13739814e1b4f2"
+  },
+  {
+    "file": "12-conflicting-certificate.pdf",
+    "kind": "QUALITY_CERTIFICATE",
+    "supplier_id": "SUP-001",
+    "purpose": "Two expiry dates, and the name of another company.",
+    "scanned": false,
+    "expected": {
+      "supplier_name": "Harbour Crescent Trading Ltd",
+      "expiry_date": null
+    },
+    "sha256": "805c736f12217880db7042dc7edabd1568211fcce2b869f12e42825b3bcd282c"
+  },
+  {
+    "file": "13-incomplete-certificate.pdf",
+    "kind": "QUALITY_CERTIFICATE",
+    "supplier_id": "SUP-002",
+    "purpose": "The issuer is only in a sentence, the issue date is unclear and the number is missing.",
+    "scanned": false,
+    "expected": {
+      "supplier_name": "Blue Anchor Engine Parts GmbH",
+      "issuing_organization": null,
+      "certificate_number": null,
+      "issue_date": null
+    },
+    "sha256": "b4ce302756990bd6a2ce2e3f09bfa78cff5641d140d172eec3caa5c37e48a9d2"
+  },
+  {
+    "file": "14-delivery-note.pdf",
+    "kind": "PURCHASE_SUPPORT",
+    "supplier_id": "SUP-002",
+    "purpose": "A purchase supporting document.",
+    "scanned": false,
+    "expected": {
+      "order_reference": "FICT-PO-7001"
+    },
+    "sha256": "b864f1ae0abbe50b51070dfe68e3de58ffc00363630fd56938dabae8881b9187"
+  }
+]

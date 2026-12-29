@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { Order, Quotation, Rfq, RfqDetail, Supplier, Vessel } from '../models';
-import { Messages, Screen, Status } from '../screen';
+import { Messages, requirementText, Screen, Status } from '../screen';
 
 @Component({
   selector: 'app-rfqs',
@@ -88,6 +88,61 @@ import { Messages, Screen, Status } from '../screen';
             <button type="button" (click)="addLine()">Add item</button>
           </fieldset>
           <fieldset>
+            <legend>Requirements (optional)</legend>
+            <p class="hint">
+              A supplier that misses a mandatory requirement cannot be scored or ordered from.
+            </p>
+            <label for="delivery_terms">Delivery terms</label>
+            <select id="delivery_terms" name="delivery_terms">
+              <option value="">Not stated</option>
+              @for (t of ['DAP', 'DDP', 'CIF', 'CFR', 'FOB', 'FCA', 'EXW']; track t) {
+                <option>{{ t }}</option>
+              }
+            </select>
+            @for (n of needs(); track n; let i = $index) {
+              <div class="need">
+                <input
+                  [name]="'need:' + n"
+                  required
+                  minlength="2"
+                  maxlength="100"
+                  placeholder="Such as Maximum pressure"
+                  [attr.aria-label]="'Requirement ' + (i + 1)"
+                />
+                <select [name]="'operator:' + n" [attr.aria-label]="'Rule ' + (i + 1)">
+                  <option value="MIN">at least</option>
+                  <option value="MAX">at most</option>
+                  <option value="EQUALS">exactly</option>
+                </select>
+                <input
+                  [name]="'value:' + n"
+                  required
+                  maxlength="100"
+                  placeholder="Value"
+                  [attr.aria-label]="'Value ' + (i + 1)"
+                />
+                <input
+                  [name]="'needunit:' + n"
+                  maxlength="20"
+                  placeholder="Unit"
+                  [attr.aria-label]="'Unit of requirement ' + (i + 1)"
+                />
+                <label class="check">
+                  <input type="checkbox" [name]="'mandatory:' + n" checked /> Mandatory
+                </label>
+                <button type="button" (click)="removeNeed(n)">Remove</button>
+              </div>
+            }
+            <button type="button" (click)="addNeed()">Add technical requirement</button>
+            <label for="certificate">Required certificate type</label>
+            <input
+              id="certificate"
+              name="certificate"
+              maxlength="100"
+              placeholder="Such as Environmental management"
+            />
+          </fieldset>
+          <fieldset>
             <legend>Invite suppliers</legend>
             @for (s of invitable(); track s.supplier_id) {
               <label class="check">
@@ -156,6 +211,12 @@ import { Messages, Screen, Status } from '../screen';
             <li>{{ l.quantity | number: '1.0-3' }} {{ l.unit }} {{ l.item }}</li>
           }
         </ul>
+        @if (r.delivery_terms) {
+          <p>Delivery terms: {{ r.delivery_terms }}</p>
+        }
+        @for (q of r.requirements; track $index) {
+          <p>{{ requirement(q) }}</p>
+        }
         @if (r.budget) {
           <p>Internal budget: {{ r.budget | number: '1.2-2' }} {{ r.currency }}</p>
         }
@@ -203,7 +264,8 @@ import { Messages, Screen, Status } from '../screen';
         </div>
         <p class="hint">
           Score out of 100: price 60, delivery time 30, warranty 10, each against the best offer. It
-          is a guide; the buyer decides.
+          is a guide; the buyer decides. Supplier evaluation has the full score, with technical
+          evidence and delivery history.
         </p>
       </section>
     }
@@ -224,6 +286,17 @@ export class Rfqs extends Screen {
       (s) => s.eligibility.eligible && s.vessel_ids.includes(this.vesselId()),
     ),
   );
+
+  protected readonly needs = signal<number[]>([]);
+  protected readonly requirement = requirementText;
+
+  protected addNeed(): void {
+    this.needs.update((n) => [...n, Math.max(0, ...n) + 1]);
+  }
+
+  protected removeNeed(need: number): void {
+    this.needs.update((n) => n.filter((x) => x !== need));
+  }
 
   protected addLine(): void {
     this.lines.update((n) => [...n, Math.max(...n) + 1]);
@@ -256,11 +329,24 @@ export class Rfqs extends Screen {
         unit: v[`unit:${n}`],
       })),
       supplier_ids,
+      delivery_terms: v['delivery_terms'] || null,
+      requirements: [
+        ...this.needs().map((n) => ({
+          kind: 'TECHNICAL',
+          name: v[`need:${n}`],
+          operator: v[`operator:${n}`],
+          value: v[`value:${n}`],
+          unit: v[`needunit:${n}`] || null,
+          mandatory: `mandatory:${n}` in v,
+        })),
+        ...(v['certificate'] ? [{ kind: 'CERTIFICATE', name: v['certificate'] }] : []),
+      ],
     };
     this.act<RfqDetail>('POST', '/rfqs', body, 'RFQ sent to the Supplier Portal.', (r) => {
       form.reset();
       this.vesselId.set('');
       this.lines.set([1]);
+      this.needs.set([]);
       this.chosenId.set(r.rfq_id);
     });
   }

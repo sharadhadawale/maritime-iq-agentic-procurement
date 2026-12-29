@@ -1,0 +1,123 @@
+{
+  "document_id": "DOC-D53CB2CB43",
+  "owner_id": "SUP-002",
+  "kind": "QUALITY_CERTIFICATE",
+  "kind_label": "Quality or product certificate",
+  "filename": "certificate-scan.pdf",
+  "version": 1,
+  "status": "ACCEPTED",
+  "uploaded_by": "nina.northstar",
+  "uploaded_at": "2026-12-29T11:39:19.974000Z",
+  "rfq_id": null,
+  "superseded_by": null,
+  "issue_count": 0,
+  "record_version": 3,
+  "sha256": "747915b09608d2f61b2f73b4f28f57fe606e4b3af9cb0b178e0b28a4b2408457",
+  "size": 24216,
+  "failure": null,
+  "read_by": "OCR",
+  "page_count": 1,
+  "bank_lines_removed": 0,
+  "from_cache": false,
+  "model": null,
+  "fields": [
+    {
+      "name": "supplier_name",
+      "required": true,
+      "status": "VALID",
+      "value": "Blue Anchor Engine Parts GmbH",
+      "page": 1,
+      "quote": "Certificate holder: Blue Anchor Engine Parts GmbH",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    },
+    {
+      "name": "certificate_type",
+      "required": true,
+      "status": "VALID",
+      "value": "Quality management",
+      "page": 1,
+      "quote": "Certificate type: Quality management",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    },
+    {
+      "name": "certificate_number",
+      "required": true,
+      "status": "VALID",
+      "value": "FICT-QM-2002",
+      "page": 1,
+      "quote": "Certificate number: FICT-QM-2002",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    },
+    {
+      "name": "issuing_organization",
+      "required": true,
+      "status": "VALID",
+      "value": "Fictional Marine Certification Bureau",
+      "page": 1,
+      "quote": "Issued by: Fictional Marine Certification Bureau",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    },
+    {
+      "name": "issue_date",
+      "required": true,
+      "status": "VALID",
+      "value": "2026-07-01",
+      "page": 1,
+      "quote": "Issue date: 1 July 2026",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    },
+    {
+      "name": "expiry_date",
+      "required": true,
+      "status": "VALID",
+      "value": "2030-11-30",
+      "page": 1,
+      "quote": "Expiry date: 30 November 2030",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    },
+    {
+      "name": "product_scope",
+      "required": false,
+      "status": "VALID",
+      "value": "Engine spares",
+      "page": 1,
+      "quote": "Scope: Engine spares",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    },
+    {
+      "name": "country",
+      "required": false,
+      "status": "MISSING",
+      "value": null,
+      "page": null,
+      "quote": null,
+      "method": null,
+      "note": null,
+      "document_id": "DOC-D53CB2CB43"
+    }
+  ],
+  "issues": [],
+  "review": {
+    "decision": "ACCEPT",
+    "by": "joan.jcds",
+    "at": "2026-12-29T11:39:28.172700Z",
+    "reason": "Checked against the scan",
+    "corrected": []
+  },
+  "can_review": false,
+  "can_download": true
+}

@@ -1,3 +1,5 @@
 data/documents/*.pdf binary
 data/*.json text eol=lf
 docs/diagrams/*.svg text eol=lf
+# Never change line endings inside a document: its checksum would change.
+*.pdf binary

@@ -101,6 +101,33 @@ def _transactions() -> list[dict]:
     return rows
 
 
+# Share of late deliveries and of rejected items, so that the scores differ.
+_LATE = {"001": 0.1, "002": 0.35, "003": 0.05, "004": 0.3, "005": 0.6}
+_REJECTED = {"001": 0.02, "002": 0.01, "003": 0.03, "004": 0.1, "005": 0.2}
+
+
+def _deliveries(transactions: list[dict]) -> list[dict]:
+    """What happened to each earlier purchase. Fictional, but recorded as observed facts."""
+    rng = random.Random(34)  # noqa: S311 - reproducible test data, not security
+    rows = []
+    for t in transactions:
+        supplier = t["supplier_id"][-3:]
+        promised = date.fromisoformat(t["order_date"]) + timedelta(days=rng.randint(10, 20))
+        late = rng.random() < _LATE[supplier]
+        delivered = promised + timedelta(days=rng.randint(1, 9) if late else -rng.randint(0, 4))
+        rejected = sum(rng.random() < _REJECTED[supplier] for _ in range(t["quantity"]))
+        rows.append(
+            {
+                "transaction_id": t["transaction_id"],
+                "client_id": t["client_id"],
+                "promised_on": str(promised),
+                "delivered_on": str(delivered),
+                "accepted_quantity": t["quantity"] - rejected,
+            }
+        )
+    return rows
+
+
 def build_dataset() -> dict[str, list[dict]]:
     suppliers = [
         {
@@ -149,13 +176,15 @@ def build_dataset() -> dict[str, list[dict]]:
         for client, numbers in (_SUBSCRIPTIONS | {"bluewake": ["003", "008", "009"]}).items()
         for n in numbers
     ]
+    transactions = _transactions()
     return {
         "vessels": VESSELS,
         "suppliers": suppliers,
         "supplier_links": links,
         "contact_cards": cards,
         "registration_requests": requests,
-        "purchase_transactions": _transactions(),
+        "purchase_transactions": transactions,
+        "delivery_records": _deliveries(transactions),
     }
 
 
@@ -235,8 +264,28 @@ def build_documents() -> list[dict]:
     return documents
 
 
+def as_scan(page):
+    """A new PDF that holds only a picture of the page, so reading it needs OCR."""
+    import pymupdf
+
+    picture = page.get_pixmap(dpi=130, colorspace=pymupdf.csGRAY).tobytes("png")
+    pdf = pymupdf.open()
+    page = pdf.new_page()
+    page.insert_image(page.rect, stream=picture)
+    # The library gives the image a random name; fix it so files are reproducible.
+    random_name = page.get_images()[0][7]
+    for xref in range(1, pdf.xref_length()):
+        source = pdf.xref_object(xref)
+        if random_name in source:
+            pdf.update_object(xref, source.replace(random_name, "Scan"))
+    for xref in page.get_contents():
+        stream = pdf.xref_stream(xref).replace(random_name.encode(), b"Scan")
+        pdf.update_stream(xref, stream)
+    return pdf
+
+
 def _render(document: dict) -> bytes:
-    import pymupdf  # Development only; the running services do not need it.
+    import pymupdf
 
     pdf = pymupdf.open()
     page = pdf.new_page()
@@ -244,20 +293,8 @@ def _render(document: dict) -> bytes:
     page.insert_text((72, 112), "SYNTHETIC SAMPLE - NOT A REAL DOCUMENT", fontsize=9)
     for row, (label, value) in enumerate(document["expected_fields"].items()):
         page.insert_text((72, 160 + row * 26), f"{label}: {value}", fontsize=11)
-    if document["scanned"]:  # Keep only a picture of the page, so P2 must use OCR.
-        picture = page.get_pixmap(dpi=130, colorspace=pymupdf.csGRAY).tobytes("png")
-        pdf = pymupdf.open()
-        page = pdf.new_page()
-        page.insert_image(page.rect, stream=picture)
-        # The library gives the image a random name; fix it so files are reproducible.
-        random_name = page.get_images()[0][7]
-        for xref in range(1, pdf.xref_length()):
-            source = pdf.xref_object(xref)
-            if random_name in source:
-                pdf.update_object(xref, source.replace(random_name, "Scan"))
-        for xref in page.get_contents():
-            stream = pdf.xref_stream(xref).replace(random_name.encode(), b"Scan")
-            pdf.update_stream(xref, stream)
+    if document["scanned"]:
+        pdf = as_scan(page)
     pdf.set_metadata({"title": f"{document['document_id']} {document['title']}"})
     return pdf.tobytes(garbage=4, deflate=True, no_new_id=True)
 

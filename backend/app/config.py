@@ -40,7 +40,17 @@ class _Base(BaseSettings):
         return getattr(self, f"sql_{client_id}_password").get_secret_value()
 
 
-class Settings(_Base):
+class DuplicateLimits(BaseSettings):
+    """Similarity in percent from which two names need a person to look at them."""
+
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env", env_prefix="ERP_", extra="ignore"
+    )
+    duplicate_name_threshold: int = Field(default=85, ge=50, le=100)
+    duplicate_other_country_threshold: int = Field(default=93, ge=50, le=100)
+
+
+class Settings(_Base, DuplicateLimits):
     """Used by the API and the worker. Holds no administrator credentials."""
 
     # Safe by default: demo sign-in exists only when this is explicitly "local".
@@ -66,7 +76,24 @@ class Settings(_Base):
     worker_heartbeat_file: Path | None = None
 
     health_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
+    # The model only fills gaps that the rules leave. "mock" never fills any.
     model_provider: Literal["mock", "claude"] = "mock"
+    model_name: str = "claude-opus-5-6"
+    model_timeout_seconds: float = Field(default=60, gt=0, le=300)
+    anthropic_api_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("anthropic_api_key", "ANTHROPIC_API_KEY"),
+    )
+
+    max_upload_mb: int = Field(default=10, ge=1, le=12)
+    max_pages: int = Field(default=40, ge=1, le=200)
+    parse_timeout_seconds: float = Field(default=90, gt=0, le=600)
+    ocr_dpi: int = Field(default=200, ge=100, le=300)
+    # The folder that holds eng.traineddata. Without it, scans cannot be read.
+    tessdata_dir: Path | None = None
+
+    scoring_policy_file: Path = Path(__file__).parent / "policies" / "scoring-2026.1.json"
+
     otel_console: bool = False
 
 

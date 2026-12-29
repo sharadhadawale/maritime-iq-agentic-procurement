@@ -6,6 +6,9 @@ import { Accounting } from './screens/accounting';
 import { Approvals } from './screens/approvals';
 import { Assignments } from './screens/assignments';
 import { ContactCard } from './screens/contact-card';
+import { Documents } from './screens/documents';
+import { Duplicates } from './screens/duplicates';
+import { Evaluations } from './screens/evaluation';
 import { Orders } from './screens/orders';
 import { Portal } from './screens/portal';
 import { Procurement } from './screens/procurement';
@@ -16,21 +19,39 @@ import { Services } from './screens/services';
 import { Sync } from './screens/sync';
 
 const CLIENT = ['client_staff', 'buyer', 'po_approver', 'finance'];
-const VIEWS: { id: string; screen: Type<Screen>; label: string; roles: string[] }[] = [
+const JCDS = ['jcds_verifier', 'jcds_approver'];
+/** `client` marks a JCDS screen that works on one client at a time. */
+const VIEWS: {
+  id: string;
+  screen: Type<Screen>;
+  label: string;
+  roles: string[];
+  client?: true;
+}[] = [
   { id: 'registry', screen: Registry, label: 'Company Registry', roles: CLIENT },
   { id: 'register', screen: Register, label: 'Register supplier', roles: ['client_staff'] },
+  { id: 'documents', screen: Documents, label: 'Documents', roles: CLIENT },
   { id: 'card', screen: ContactCard, label: 'Contact Card', roles: ['client_staff', 'finance'] },
   { id: 'assignments', screen: Assignments, label: 'Vessels', roles: ['client_staff'] },
   { id: 'accounting', screen: Accounting, label: 'Accounting', roles: ['finance'] },
   { id: 'procurement', screen: Procurement, label: 'Procurement', roles: CLIENT },
   { id: 'rfqs', screen: Rfqs, label: 'RFQs and quotations', roles: ['buyer', 'po_approver'] },
+  { id: 'evaluation', screen: Evaluations, label: 'Supplier evaluation', roles: CLIENT },
   { id: 'orders', screen: Orders, label: 'Purchase orders', roles: ['buyer', 'po_approver'] },
   { id: 'sync', screen: Sync, label: 'Synchronisation', roles: CLIENT },
   {
     id: 'approvals',
     screen: Approvals,
     label: 'Supplier approval',
-    roles: ['jcds_verifier', 'jcds_approver'],
+    roles: JCDS,
+  },
+  { id: 'duplicates', screen: Duplicates, label: 'Duplicate suppliers', roles: JCDS },
+  {
+    id: 'review',
+    screen: Documents,
+    label: 'Document review',
+    roles: ['jcds_verifier'],
+    client: true,
   },
   { id: 'portal', screen: Portal, label: 'Supplier Portal', roles: ['supplier'] },
 ];
@@ -48,12 +69,15 @@ export class App {
   /** Client screens appear only when a client is active. The API enforces the same rules. */
   protected readonly views = computed(() => {
     const roles = this.api.roles();
-    const forClient = (v: { roles: string[] }) => v.roles.some((r) => CLIENT.includes(r));
+    const forClient = (v: (typeof VIEWS)[number]) =>
+      v.client || v.roles.some((r) => CLIENT.includes(r));
     return VIEWS.filter(
       (v) => v.roles.some((r) => roles.includes(r)) && (!forClient(v) || this.api.client()),
     );
   });
-  protected readonly needsClient = computed(() => this.api.roles().some((r) => CLIENT.includes(r)));
+  protected readonly needsClient = computed(() =>
+    this.api.roles().some((r) => CLIENT.includes(r) || r === 'jcds_verifier'),
+  );
   protected readonly view = computed(() => {
     const views = this.views();
     return (views.find((v) => v.id === this.chosen()) ?? views[0])?.id ?? '';

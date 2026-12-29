@@ -12,10 +12,12 @@ from pathlib import Path
 from pymongo import MongoClient, ReplaceOne
 from pymongo.errors import OperationFailure
 
-from app.config import AdminSettings
+from app.config import AdminSettings, DuplicateLimits
 from app.databases import JCDS_DATABASE, JCDS_USER, sql_connect, tenant_sql_connect
 from app.demo_data import BANKS, CLIENTS
-from app.registration import PROFILE_FIELDS, reference_key
+from app.duplicates import compare, new_pair
+from app.names import reference_key
+from app.registration import PROFILE_FIELDS
 from app.seed import build_dataset
 from app.tenancy import TenantContext
 
@@ -55,6 +57,7 @@ def set_up_mongo(settings: AdminSettings) -> MongoClient:
         jcds[name].create_index(owner)
     jcds.registration_requests.create_index("client_id")
     jcds.supplier_subscriptions.create_index("supplier_id")
+    jcds.duplicate_pairs.create_index("supplier_ids")
     # Two suppliers can never share a tax or registration number.
     for key in ("tax_key", "registration_key"):
         jcds.suppliers.create_index(
@@ -66,6 +69,10 @@ def set_up_mongo(settings: AdminSettings) -> MongoClient:
     for registry in databases[1:]:
         registry.contact_card_history.create_index([("supplier_id", 1), ("version", -1)])
         registry.vessel_deliveries.create_index([("status", 1), ("next_attempt_at", 1)])
+        same_file = [("owner_id", 1), ("kind", 1), ("sha256", 1), ("rfq_id", 1)]
+        registry.documents.create_index(same_file, unique=True)
+        registry.documents.create_index([("series_id", 1), ("version", 1)], unique=True)
+        registry.documents.create_index("sha256")
     return client
 
 
@@ -111,7 +118,8 @@ def set_up_sql(settings: AdminSettings, tenant: TenantContext) -> None:
             f"GRANT SELECT, INSERT, UPDATE ON SCHEMA::accounting TO [{user}]; "
             f"DENY UPDATE ON procurement.audit_log TO [{user}]; "
             f"DENY UPDATE ON accounting.audit_log TO [{user}]; "
-            f"DENY INSERT, UPDATE ON accounting.bank_master TO [{user}]"
+            f"DENY INSERT, UPDATE ON accounting.bank_master TO [{user}]; "
+            f"DENY UPDATE ON procurement.supplier_evaluation TO [{user}]"
         )
     finally:
         connection.close()
@@ -123,6 +131,18 @@ def _replace(collection, records: list[dict], key: str) -> None:
         body = {k: v for k, v in record.items() if k != key}
         operations.append(ReplaceOne({"_id": record[key]}, {"_id": record[key]} | body, True))
     collection.bulk_write(operations)
+
+
+def load_duplicates(client: MongoClient, prefix: str, suppliers: list[dict]) -> None:
+    """Asks about the seeded possible duplicate. A later answer is never overwritten."""
+    known = {s["supplier_id"]: s | {"_id": s["supplier_id"]} for s in suppliers}
+    settings = DuplicateLimits()
+    for supplier in known.values():
+        if twin := known.get(supplier["possible_duplicate_of"]):
+            record = new_pair(supplier, twin, compare(supplier, twin, settings))
+            client[prefix + JCDS_DATABASE].duplicate_pairs.update_one(
+                {"_id": record.pop("_id")}, {"$setOnInsert": record}, upsert=True
+            )
 
 
 def load_mongo(client: MongoClient, prefix: str, data: dict[str, list[dict]]) -> bool:
@@ -304,6 +324,20 @@ def load_sql(settings: AdminSettings, tenant: TenantContext, data: dict[str, lis
                     t["transaction_id"],
                 ),
             )
+        for d in own("delivery_records"):
+            cursor.execute(
+                "IF NOT EXISTS (SELECT 1 FROM procurement.delivery_record "
+                "WHERE transaction_id = ?) INSERT INTO procurement.delivery_record "
+                "(transaction_id, promised_on, delivered_on, accepted_quantity) "
+                "VALUES (?, ?, ?, ?)",
+                (
+                    d["transaction_id"],
+                    d["transaction_id"],
+                    d["promised_on"],
+                    d["delivered_on"],
+                    d["accepted_quantity"],
+                ),
+            )
         for card in own("contact_cards"):
             _load_account(cursor, card)
         connection.commit()
@@ -356,6 +390,7 @@ def main(settings: AdminSettings | None = None) -> None:
             print("Loaded fictional data:", {k: len(v) for k, v in data.items()})
         else:
             print("Fictional data is already there; nothing was overwritten.")
+        load_duplicates(mongo, settings.database_prefix, data["suppliers"])
     mongo.close()
 
 

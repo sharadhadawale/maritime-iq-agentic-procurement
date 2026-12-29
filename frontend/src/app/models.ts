@@ -119,6 +119,14 @@ export interface Line {
   quantity: string;
   unit: string;
 }
+export interface Requirement {
+  kind: 'TECHNICAL' | 'CERTIFICATE';
+  name: string;
+  operator: 'MIN' | 'MAX' | 'EQUALS' | null;
+  value: string | null;
+  unit: string | null;
+  mandatory: boolean;
+}
 export interface Rfq {
   rfq_id: string;
   title: string;
@@ -146,6 +154,8 @@ export interface Quotation {
 }
 export interface RfqDetail extends Rfq {
   lines: Line[];
+  delivery_terms: string | null;
+  requirements: Requirement[];
   invited_suppliers: string[];
   quotations: Quotation[];
 }
@@ -190,6 +200,8 @@ export interface PortalRfq {
   required_by: string;
   status: string;
   lines: Line[];
+  delivery_terms: string | null;
+  requirements: Requirement[];
   quotation: {
     revision: number;
     lines: { line_no: number; unit_price: string }[];
@@ -231,4 +243,155 @@ export interface Reconciliation {
   vessel_plan_version: number | null;
   vessels_waiting: number;
   result: string;
+}
+
+export interface DocumentRules {
+  kinds: { kind: string; label: string; commercial: boolean; linked_to_rfq: boolean }[];
+  file_types: string[];
+  max_upload_mb: number;
+  max_pages: number;
+}
+export interface DocumentSummary {
+  document_id: string;
+  owner_id: string;
+  kind: string;
+  kind_label: string;
+  filename: string;
+  version: number;
+  status: string;
+  uploaded_by: string;
+  uploaded_at: string;
+  rfq_id: string | null;
+  superseded_by: string | null;
+  issue_count: number;
+}
+export interface DocumentField {
+  name: string;
+  required: boolean;
+  status: string;
+  value: string | Record<string, string>[] | null;
+  page: number | null;
+  quote: string | null;
+  method: 'RULE' | 'MODEL' | 'HUMAN' | null;
+  note: string | null;
+}
+export interface DocumentDetail extends DocumentSummary {
+  record_version: number;
+  size: number;
+  failure: string | null;
+  read_by: 'TEXT' | 'OCR' | 'MIXED' | null;
+  page_count: number | null;
+  bank_lines_removed: number;
+  from_cache: boolean;
+  model: string | null;
+  fields: DocumentField[];
+  issues: { code: string; field: string | null; message: string }[];
+  review: { decision: string; by: string; at: string; reason: string; corrected: string[] } | null;
+  can_review: boolean;
+  can_download: boolean;
+}
+export interface DocumentPage {
+  page: number;
+  method: string;
+  text: string;
+}
+
+export interface DuplicatePair {
+  pair_id: string;
+  classification: string;
+  name_similarity: number;
+  reasons: string[];
+  suppliers: {
+    supplier_id: string;
+    legal_name: string;
+    country: string | null;
+    category: string | null;
+    registration_number: string | null;
+    status: string;
+  }[];
+  status: string;
+  version: number;
+  decided_by: string | null;
+  reason: string | null;
+}
+export interface DuplicateCheck {
+  supplier_id: string;
+  legal_name: string;
+  classification: string;
+  name_similarity: number;
+  reasons: string[];
+}
+
+export interface Source {
+  type: string;
+  id: string;
+  page: number | null;
+}
+export interface RequirementResult {
+  name: string;
+  kind: string;
+  mandatory: boolean;
+  wanted: string;
+  offered: string | null;
+  met: boolean | null;
+  note: string;
+  source: Source | null;
+}
+export interface EligibilityReport {
+  supplier_id: string;
+  legal_name: string;
+  status: string;
+  checks: { check: string; passed: boolean | null; detail: string; sources: Source[] }[];
+  checked_on: string;
+}
+export interface Promised {
+  delivery_days: number | null;
+  warranty_months: number | null;
+  valid_until: string | null;
+}
+export interface Comparison {
+  rfq_id: string;
+  currency: string;
+  delivery_terms: string | null;
+  offers: {
+    supplier_id: string;
+    legal_name: string;
+    currency: string | null;
+    total: string | null;
+    delivery_terms: string | null;
+    comparable: boolean;
+    price_note: string;
+    promised: Promised;
+    requirements: RequirementResult[];
+    sources: Source[];
+  }[];
+}
+export interface Evaluation {
+  evaluation_id: number;
+  policy_version: string;
+  created_by: string;
+  created_at: string;
+  suppliers: {
+    supplier_id: string;
+    legal_name: string;
+    status: string;
+    rank: number | null;
+    total: string | null;
+    missing: string[];
+    eligibility: EligibilityReport;
+    components: {
+      component: string;
+      weight: string;
+      score: string | null;
+      points: string | null;
+      basis: string;
+      explanation: string;
+      sources: Source[];
+    }[];
+  }[];
+}
+export interface ScoringPolicy {
+  version: string;
+  weights: Record<string, string>;
+  on_missing_data: string;
 }

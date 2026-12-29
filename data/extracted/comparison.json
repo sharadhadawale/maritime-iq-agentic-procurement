@@ -1,0 +1,160 @@
+{
+  "rfq_id": "RFQ-00057",
+  "currency": "USD",
+  "delivery_terms": "DAP",
+  "offers": [
+    {
+      "supplier_id": "SUP-001",
+      "legal_name": "Harbour Crest Marine Supplies Ltd",
+      "currency": "USD",
+      "total": "3700.00",
+      "delivery_terms": "DAP",
+      "comparable": true,
+      "price_note": "Comparable.",
+      "promised": {
+        "delivery_days": 14,
+        "warranty_months": 24,
+        "valid_until": "2027-12-31"
+      },
+      "requirements": [
+        {
+          "name": "Maximum pressure",
+          "kind": "TECHNICAL",
+          "mandatory": true,
+          "wanted": "at least 10 bar",
+          "offered": "16 bar",
+          "met": true,
+          "note": "Met.",
+          "source": {
+            "type": "DOCUMENT",
+            "id": "DOC-9A43121EA0",
+            "page": 2
+          }
+        },
+        {
+          "name": "Flow rate",
+          "kind": "TECHNICAL",
+          "mandatory": false,
+          "wanted": "at least 120 m3/h",
+          "offered": "120 m3/h",
+          "met": true,
+          "note": "Met.",
+          "source": {
+            "type": "DOCUMENT",
+            "id": "DOC-9A43121EA0",
+            "page": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "type": "DOCUMENT",
+          "id": "DOC-9A43121EA0",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "supplier_id": "SUP-002",
+      "legal_name": "Blue Anchor Engine Parts GmbH",
+      "currency": "USD",
+      "total": "3580.00",
+      "delivery_terms": "DAP",
+      "comparable": true,
+      "price_note": "Comparable.",
+      "promised": {
+        "delivery_days": 14,
+        "warranty_months": 24,
+        "valid_until": "2027-12-31"
+      },
+      "requirements": [
+        {
+          "name": "Maximum pressure",
+          "kind": "TECHNICAL",
+          "mandatory": true,
+          "wanted": "at least 10 bar",
+          "offered": "12 bar",
+          "met": true,
+          "note": "Met.",
+          "source": {
+            "type": "DOCUMENT",
+            "id": "DOC-505FE0DD99",
+            "page": 2
+          }
+        },
+        {
+          "name": "Flow rate",
+          "kind": "TECHNICAL",
+          "mandatory": false,
+          "wanted": "at least 120 m3/h",
+          "offered": "110 m3/h",
+          "met": false,
+          "note": "Not met.",
+          "source": {
+            "type": "DOCUMENT",
+            "id": "DOC-505FE0DD99",
+            "page": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "type": "DOCUMENT",
+          "id": "DOC-505FE0DD99",
+          "page": 1
+        }
+      ]
+    },
+    {
+      "supplier_id": "SUP-020",
+      "legal_name": "Cheapest Pumps 04498E (fictional)",
+      "currency": "USD",
+      "total": "1000.00",
+      "delivery_terms": "DAP",
+      "comparable": true,
+      "price_note": "Comparable.",
+      "promised": {
+        "delivery_days": 14,
+        "warranty_months": 24,
+        "valid_until": "2027-12-31"
+      },
+      "requirements": [
+        {
+          "name": "Maximum pressure",
+          "kind": "TECHNICAL",
+          "mandatory": true,
+          "wanted": "at least 10 bar",
+          "offered": "6 bar",
+          "met": false,
+          "note": "Not met.",
+          "source": {
+            "type": "DOCUMENT",
+            "id": "DOC-7E115761BB",
+            "page": 2
+          }
+        },
+        {
+          "name": "Flow rate",
+          "kind": "TECHNICAL",
+          "mandatory": false,
+          "wanted": "at least 120 m3/h",
+          "offered": "120 m3/h",
+          "met": true,
+          "note": "Met.",
+          "source": {
+            "type": "DOCUMENT",
+            "id": "DOC-7E115761BB",
+            "page": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "type": "DOCUMENT",
+          "id": "DOC-7E115761BB",
+          "page": 1
+        }
+      ]
+    }
+  ]
+}

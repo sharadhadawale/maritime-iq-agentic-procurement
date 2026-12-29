@@ -6,7 +6,7 @@ name: maritime-erp
 
 x-backend: &backend
   build: ./backend
-  image: maritime-erp-backend:3.3.1
+  image: maritime-erp-backend:3.3.2
   init: true
   mem_limit: 512m
   networks: [erp]
@@ -127,6 +127,10 @@ services:
     environment:
       <<: *runtime-environment
       ERP_WORKER_HEARTBEAT_FILE: /tmp/worker-alive
+      # Only the worker may call a language model, and only when this says "claude".
+      ERP_MODEL_PROVIDER: ${ERP_MODEL_PROVIDER:-mock}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    mem_limit: 1g  # OCR needs more than the API does.
     restart: unless-stopped
     depends_on:
       bootstrap: { condition: service_completed_successfully }
@@ -141,7 +145,7 @@ services:
   # The web app at http://localhost:4200. It passes /api and /health to the API.
   web:
     build: ./frontend
-    image: maritime-erp-web:3.3.1
+    image: maritime-erp-web:3.3.2
     ports: ["127.0.0.1:4200:8080"]
     networks: [erp]
     mem_limit: 128m

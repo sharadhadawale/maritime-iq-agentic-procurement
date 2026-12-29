@@ -105,9 +105,9 @@ def test_mock_model_is_deterministic_and_labelled(settings):
     assert ask("northstar").mocked is True
 
 
-def test_unbuilt_claude_provider_fails_at_startup():
-    with pytest.raises(RuntimeError, match="P3"):
-        create_app(make_settings(model_provider="claude"), checks={})
+def test_claude_provider_without_a_key_fails_at_startup():
+    with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
+        create_app(make_settings(model_provider="claude", anthropic_api_key=""), checks={})
 
 
 def test_short_secret_is_refused():

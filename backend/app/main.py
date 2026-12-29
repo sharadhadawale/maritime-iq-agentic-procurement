@@ -11,6 +11,9 @@ from pymongo.errors import PyMongoError
 from app import (
     accounting,
     contact_cards,
+    documents,
+    duplicates,
+    evaluation,
     portal,
     procurement,
     registration,
@@ -75,7 +78,7 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
         yield
         await databases.close()
 
-    app = FastAPI(title="Maritime Agentic ERP", version="3.3.1", lifespan=lifespan)
+    app = FastAPI(title="Maritime Agentic ERP", version="3.3.2", lifespan=lifespan)
     app.state.databases = databases
     app.state.settings = settings
     app.state.model_provider = build_model_provider(settings)
@@ -137,6 +140,9 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
         accounting,
         procurement,
         portal,
+        documents,
+        duplicates,
+        evaluation,
         synchronisation,
     ):
         app.include_router(module.router)

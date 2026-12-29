@@ -14,7 +14,7 @@
       }
     </select>
   </div>
-  @if (needsClient()) {
+  @if (needsClient() && api.session()?.me?.clients?.length) {
     <div class="who">
       <label for="client">Client</label>
       <select id="client" #company (change)="api.selectClient(company.value)">
@@ -55,7 +55,7 @@
     @if (screen(); as s) {
       <ng-container *ngComponentOutlet="s.component; injector: s.injector" />
     } @else {
-      @if (needsClient()) {
+      @if (needsClient() && api.session()?.me?.clients?.length) {
         <p class="hint">Choose a client above. Only clients this user may use are listed.</p>
       } @else if (api.session()) {
         <p class="hint">This user has no client workspace.</p>

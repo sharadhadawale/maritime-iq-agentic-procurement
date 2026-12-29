@@ -1,0 +1,161 @@
+{
+  "document_id": "DOC-9A43121EA0",
+  "owner_id": "SUP-001",
+  "kind": "QUOTATION",
+  "kind_label": "Technical quotation",
+  "filename": "quotation-sup-001.pdf",
+  "version": 1,
+  "status": "ACCEPTED",
+  "uploaded_by": "nina.northstar",
+  "uploaded_at": "2026-12-29T11:39:30.838000Z",
+  "rfq_id": "RFQ-00057",
+  "superseded_by": null,
+  "issue_count": 0,
+  "record_version": 3,
+  "sha256": "a527d6f0ff95540b4eb004bc93b306f1978a0df296a3503481aaddba4cce1841",
+  "size": 7417,
+  "failure": null,
+  "read_by": "TEXT",
+  "page_count": 2,
+  "bank_lines_removed": 0,
+  "from_cache": false,
+  "model": null,
+  "fields": [
+    {
+      "name": "supplier_name",
+      "required": true,
+      "status": "VALID",
+      "value": "Harbour Crest Marine Supplies Ltd",
+      "page": 1,
+      "quote": "Supplier: Harbour Crest Marine Supplies Ltd",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "quotation_number",
+      "required": true,
+      "status": "VALID",
+      "value": "FICT-Q-20986621",
+      "page": 1,
+      "quote": "Quotation number: FICT-Q-20986621",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "currency",
+      "required": true,
+      "status": "VALID",
+      "value": "USD",
+      "page": 1,
+      "quote": "Currency: USD",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "quoted_lines",
+      "required": true,
+      "status": "VALID",
+      "value": [
+        {
+          "item": "Cooling water pump",
+          "quantity": "2",
+          "unit": "EA",
+          "unit_price": "1850.00"
+        }
+      ],
+      "page": 1,
+      "quote": "Cooling water pump",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "quoted_total",
+      "required": true,
+      "status": "VALID",
+      "value": "3700.00",
+      "page": 1,
+      "quote": "Total price: USD 3,700.00",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "delivery_days",
+      "required": true,
+      "status": "VALID",
+      "value": "14",
+      "page": 2,
+      "quote": "Delivery time: 14 days",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "delivery_terms",
+      "required": true,
+      "status": "VALID",
+      "value": "DAP",
+      "page": 2,
+      "quote": "Delivery terms: DAP Singapore",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "warranty_months",
+      "required": true,
+      "status": "VALID",
+      "value": "24",
+      "page": 2,
+      "quote": "Warranty: 24 months",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "expiry_date",
+      "required": false,
+      "status": "VALID",
+      "value": "2027-12-31",
+      "page": 2,
+      "quote": "Valid until: 2027-12-31",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    },
+    {
+      "name": "technical_specifications",
+      "required": false,
+      "status": "VALID",
+      "value": [
+        {
+          "name": "Flow rate",
+          "value": "120 m3/h"
+        },
+        {
+          "name": "Maximum pressure",
+          "value": "16 bar"
+        }
+      ],
+      "page": 2,
+      "quote": "Flow rate, Maximum pressure",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-9A43121EA0"
+    }
+  ],
+  "issues": [],
+  "review": {
+    "decision": "ACCEPT",
+    "by": "petra.northstar",
+    "at": "2026-12-29T11:39:33.163107Z",
+    "reason": "Checked against the quotation",
+    "corrected": []
+  },
+  "can_review": false,
+  "can_download": true
+}

@@ -95,8 +95,18 @@ class Erp:
         return self.call(user, "POST", path, body=body, expect=expect)
 
     def approve(self, request_id):
-        verified = self.decide(self.jcds_request(request_id), "joan.jcds", "VERIFY")
+        received = self.jcds_request(request_id)
+        self.settle_duplicates(received["supplier_id"])
+        verified = self.decide(received, "joan.jcds", "VERIFY")
         return self.decide(verified, "arun.jcds", "APPROVE")
+
+    def settle_duplicates(self, supplier_id, decision="DIFFERENT_COMPANIES"):
+        """The random names in these tests may look alike by chance."""
+        for pair in self.call("joan.jcds", "GET", "/jcds/duplicates"):
+            if supplier_id in pair["pair_id"].split(":") and pair["status"] == "PENDING":
+                body = {"decision": decision, "expected_version": pair["version"], "reason": "Test"}
+                path = f"/jcds/duplicates/{pair['pair_id']}/decision"
+                self.call("joan.jcds", "POST", path, body=body)
 
     def client_request(self, request_id, status, client=NORTH):
         def find():

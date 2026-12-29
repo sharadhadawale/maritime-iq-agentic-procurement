@@ -1,9 +1,10 @@
 FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-# Libraries the SQL Server driver needs.
+# Libraries the SQL Server driver needs, and the English data for OCR.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libltdl7 libkrb5-3 libgssapi-krb5-2 \
+    && apt-get install -y --no-install-recommends libltdl7 libkrb5-3 libgssapi-krb5-2 tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/*
+ENV ERP_TESSDATA_DIR=/usr/share/tesseract-ocr/5/tessdata
 WORKDIR /srv
 COPY pyproject.toml ./
 # Dependencies first, so code changes do not reinstall them.

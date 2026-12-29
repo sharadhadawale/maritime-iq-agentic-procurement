@@ -1,0 +1,128 @@
+{
+  "document_id": "DOC-1B179D8497",
+  "owner_id": "SUP-001",
+  "kind": "QUALITY_CERTIFICATE",
+  "kind_label": "Quality or product certificate",
+  "filename": "conflicting.pdf",
+  "version": 1,
+  "status": "NEEDS_REVIEW",
+  "uploaded_by": "nina.northstar",
+  "uploaded_at": "2026-12-29T11:39:24.268000Z",
+  "rfq_id": null,
+  "superseded_by": null,
+  "issue_count": 2,
+  "record_version": 2,
+  "sha256": "164e7cb5ef2a21dd4d4cea23bce371791e2b77ea08b11e6e64d731e3d956e31d",
+  "size": 3047,
+  "failure": null,
+  "read_by": "TEXT",
+  "page_count": 2,
+  "bank_lines_removed": 0,
+  "from_cache": false,
+  "model": null,
+  "fields": [
+    {
+      "name": "supplier_name",
+      "required": true,
+      "status": "VALID",
+      "value": "Harbour Crescent Trading Ltd",
+      "page": 1,
+      "quote": "Certificate holder: Harbour Crescent Trading Ltd",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-1B179D8497"
+    },
+    {
+      "name": "certificate_type",
+      "required": true,
+      "status": "VALID",
+      "value": "Quality management",
+      "page": 1,
+      "quote": "Certificate type: Quality management",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-1B179D8497"
+    },
+    {
+      "name": "certificate_number",
+      "required": true,
+      "status": "VALID",
+      "value": "FICT-QM-1009",
+      "page": 1,
+      "quote": "Certificate number: FICT-QM-1009",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-1B179D8497"
+    },
+    {
+      "name": "issuing_organization",
+      "required": true,
+      "status": "VALID",
+      "value": "Fictional Marine Certification Bureau",
+      "page": 1,
+      "quote": "Issued by: Fictional Marine Certification Bureau",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-1B179D8497"
+    },
+    {
+      "name": "issue_date",
+      "required": true,
+      "status": "VALID",
+      "value": "2026-07-01",
+      "page": 1,
+      "quote": "Issue date: 1 July 2026",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-1B179D8497"
+    },
+    {
+      "name": "expiry_date",
+      "required": true,
+      "status": "CONFLICT",
+      "value": null,
+      "page": 1,
+      "quote": "Expiry date: 30 June 2031",
+      "method": "RULE",
+      "note": "The document gives different values: 2031-06-30 (page 1); 2029-06-30 (page 2).",
+      "document_id": "DOC-1B179D8497"
+    },
+    {
+      "name": "product_scope",
+      "required": false,
+      "status": "VALID",
+      "value": "Pumps and pump spares",
+      "page": 1,
+      "quote": "Scope: Pumps and pump spares",
+      "method": "RULE",
+      "note": null,
+      "document_id": "DOC-1B179D8497"
+    },
+    {
+      "name": "country",
+      "required": false,
+      "status": "MISSING",
+      "value": null,
+      "page": null,
+      "quote": null,
+      "method": null,
+      "note": null,
+      "document_id": "DOC-1B179D8497"
+    }
+  ],
+  "issues": [
+    {
+      "code": "CONFLICT",
+      "field": "expiry_date",
+      "message": "The document gives different values: 2031-06-30 (page 1); 2029-06-30 (page 2)."
+    },
+    {
+      "code": "DIFFERS_FROM_RECORD",
+      "field": "supplier_name",
+      "message": "The registry says 'Harbour Crest Marine Supplies Ltd'. It was not changed."
+    }
+  ],
+  "review": null,
+  "can_review": false,
+  "can_download": true
+}

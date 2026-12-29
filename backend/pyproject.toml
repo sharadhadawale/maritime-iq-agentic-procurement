@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maritime-erp-backend"
-version = "3.3.1"
+version = "3.3.2"
 description = "Maritime Agentic ERP - backend services"
 requires-python = ">=3.13"
 dependencies = [
@@ -18,16 +18,18 @@ dependencies = [
   "aio-pika==10.2.8",
   "mssql-python==1.20.0",
   "rapidfuzz==4.0.1",
+  "pymupdf==2.3",
+  "anthropic==2.25.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "httpx==0.29.0", "ruff==0.17.8", "pymupdf==2.3"]
+dev = ["pytest==9.2.0", "httpx==0.29.0", "ruff==0.17.8"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["sql/*.sql"]
+app = ["sql/*.sql", "policies/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
