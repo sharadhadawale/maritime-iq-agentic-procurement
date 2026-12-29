@@ -605,6 +605,17 @@ def test_the_answer_request_to_claude():
     assert "northstar" not in json.dumps(body)
 
 
-def test_invalid_model_output_is_refused():
-    with pytest.raises(ModelError):
-        ask_claude(FakeClaude(text='{"answered": "perhaps"}'))
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"text": '{"answered": "perhaps"}'},
+        {"stop_reason": "max_tokens", "text": '{"answered": tr'},
+        {"stop_reason": "schema_enforcement_failed", "text": '{"answ'},
+        {"stop_reason": "refusal", "text": ""},
+    ],
+)
+def test_an_unusable_answer_is_refused_but_still_paid_for(answer):
+    """The API bills it, so the daily limit must see it."""
+    with pytest.raises(ModelError) as error:
+        ask_claude(FakeClaude(**answer))
+    assert error.value.tokens == (1, 1)

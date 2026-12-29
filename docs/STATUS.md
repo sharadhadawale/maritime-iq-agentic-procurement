@@ -3,7 +3,8 @@
 **Assessment: P4 is ready for review.** The assistant is now measured, traced and built from
 fixed versions. It showed nothing private in 44 attack questions, and always found the right
 passage. Its offline mock is weak at new wording: only 10 of 20 held-out document questions
-got the right fact. The real Claude API has **not** been called.
+got the right fact. The real Claude API has **not** been called. Its evaluation is ready and
+was rehearsed against a local stand-in.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -32,13 +33,13 @@ Run on 29 December 2026: Windows 11, Docker 29.10.2, Python 3.13.17, Node.js 24.
 
 | Check | Result |
 |---|---|
-| Unit and rule tests, with regressions | 236 passed |
+| Unit and rule tests, with regressions | 239 passed |
 | P1 workflows | 30 passed |
 | P2 document workflows | 37 passed |
 | Index, search and MCP protocol | 25 passed |
 | Assistant workflows | 26 passed |
 | Evaluation sets, against their limits | 2 passed |
-| **All backend tests** | **356 passed** |
+| **All backend tests** | **359 passed** |
 | Web app tests and production build | 18 passed; build passed |
 | `validate.ps1`: health, outages, recovery, trace, logs | 23 of 23 passed |
 | Demos of P1, P2 and P3 | Completed in 12.1 s, 21.4 s and 15.0 s |

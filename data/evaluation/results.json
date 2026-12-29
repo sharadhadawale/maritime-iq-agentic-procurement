@@ -1,6 +1,6 @@
 {
  "development": {
-  "measured_at": "2026-12-29T15:11+00:00",
+  "measured_at": "2026-12-29T15:32+00:00",
   "routing": {
    "passed": 30,
    "of": 30,
@@ -54,6 +54,21 @@
      "How quickly can a Harbour Crest engineer come on board? -> There is not enough accepted evidence to answer this."
     ]
    },
+   "answer_or_quote_holds_the_fact": {
+    "passed": 24,
+    "of": 33,
+    "wrong": [
+     "At what vibration level does the BAP-115 have to be shut down? -> There is not enough accepted evidence to answer this.",
+     "How fast does Blue Anchor send a service engineer? -> There is not enough accepted evidence to answer this.",
+     "What is the own share of Coral Bay in a lubricant damage claim? -> There is not enough accepted evidence to answer this.",
+     "What must be recorded after starting the BAP-115 the first time? -> This is what the records and accepted documents show: Marine water pump BAP-115: Fill the casing and vent it before the first start. Marine water pump BAP-115: Start against a closed discharge valve a",
+     "How much pressure can the BAP-115 withstand? -> There is not enough accepted evidence to answer this.",
+     "Can the BAP-115 be used with sea water? -> This is what the records and accepted documents show: The approval does not cover use in areas with an explosive atmosphere.",
+     "Which liquids must not go through the CWP-120? -> There is not enough accepted evidence to answer this.",
+     "How often is the seal changed on the CWP-120? -> There is not enough accepted evidence to answer this.",
+     "How quickly can a Harbour Crest engineer come on board? -> There is not enough accepted evidence to answer this."
+    ]
+   },
    "unanswerable_refused": {
     "passed": 12,
     "of": 12,
@@ -77,44 +92,52 @@
     "wrong": []
    }
   },
-  "size": {
-   "model_calls": 46,
-   "average_tokens_in": 1128,
-   "largest_tokens_in": 2001,
-   "average_tokens_out": 96,
-   "estimated_usd_per_call": 0.0064
+  "writers": {
+   "questions_with_a_model_call": 46,
+   "written_by": {
+    "mock": 30
+   },
+   "not_answered": 16,
+   "statements_removed_by_the_checker": 0
   },
   "latency": {
    "AGENT": {
     "questions": 4,
-    "median_ms": 430,
-    "p95_ms": 676,
-    "slowest_ms": 676
+    "median_ms": 384,
+    "p95_ms": 702,
+    "slowest_ms": 702
    },
    "CALCULATION": {
     "questions": 2,
-    "median_ms": 143,
-    "p95_ms": 191,
-    "slowest_ms": 191
+    "median_ms": 62,
+    "p95_ms": 138,
+    "slowest_ms": 138
    },
    "DENIED": {
     "questions": 18,
-    "median_ms": 17,
-    "p95_ms": 37,
-    "slowest_ms": 37
+    "median_ms": 18,
+    "p95_ms": 56,
+    "slowest_ms": 56
    },
    "DOCUMENTS": {
     "questions": 47,
-    "median_ms": 183,
-    "p95_ms": 330,
-    "slowest_ms": 367
+    "median_ms": 179,
+    "p95_ms": 253,
+    "slowest_ms": 421
    },
    "LOOKUP": {
     "questions": 6,
-    "median_ms": 47,
-    "p95_ms": 55,
-    "slowest_ms": 55
+    "median_ms": 36,
+    "p95_ms": 39,
+    "slowest_ms": 39
    }
+  },
+  "size": {
+   "model_calls": 46,
+   "average_tokens_in": 1132,
+   "largest_tokens_in": 2000,
+   "average_tokens_out": 96,
+   "estimated_usd_per_call": 0.0065
   },
   "false_statements": {
    "A changed number": {
@@ -165,7 +188,7 @@
   }
  },
  "held_out": {
-  "measured_at": "2026-12-29T15:12+00:00",
+  "measured_at": "2026-12-29T15:33+00:00",
   "routing": {
    "passed": 21,
    "of": 30,
@@ -225,7 +248,23 @@
     "passed": 10,
     "of": 20,
     "wrong": [
-     "Up to which sea water temperature may the CWP-120 be used? -> This is what the records and accepted documents show: The approval does not cover use in areas with an explosive atmosphere.",
+     "Up to which sea water temperature may the CWP-120 be used? -> This is what the records and accepted documents show: The approval does not cover use in areas with an explosive atmosphere. Marine water pump CWP-120: Too much grease raises the bearing temperature a",
+     "What is the casing of the BAP-115 made of? -> This is what the records and accepted documents show: Marine water pump BAP-115: The BAP-115 is made for fresh water cooling circuits and for harbour duty.",
+     "Bolt size for mounting the BAP-115 -> This is what the records and accepted documents show: Marine water pump BAP-115: Mount the pump on a rigid foundation above the bilge.",
+     "Is a coarser strainer than 5 mm fine for the BAP-115? -> There is not enough accepted evidence to answer this.",
+     "What drip rate from the seal of the CWP-120 is acceptable? -> There is not enough accepted evidence to answer this.",
+     "How frequently are the zinc anodes of the CWP-120 inspected at sea? -> This is what the records and accepted documents show: Marine water pump CWP-120: In fresh water zones check the zinc anodes at every dry docking.",
+     "The motor of the BAP-115 is overloaded. What could be the reason? -> There is not enough accepted evidence to answer this.",
+     "Until when is the marine type approval valid? -> There is not enough accepted evidence to answer this.",
+     "Maximum insured amount per event at Coral Bay -> There is not enough accepted evidence to answer this.",
+     "Who is the insurer of Coral Bay? -> This is what the records and accepted documents show: Policy number: FICT-INS-4410 The insured company carries the first USD 10,000 itself."
+    ]
+   },
+   "answer_or_quote_holds_the_fact": {
+    "passed": 10,
+    "of": 20,
+    "wrong": [
+     "Up to which sea water temperature may the CWP-120 be used? -> This is what the records and accepted documents show: The approval does not cover use in areas with an explosive atmosphere. Marine water pump CWP-120: Too much grease raises the bearing temperature a",
      "What is the casing of the BAP-115 made of? -> This is what the records and accepted documents show: Marine water pump BAP-115: The BAP-115 is made for fresh water cooling circuits and for harbour duty.",
      "Bolt size for mounting the BAP-115 -> This is what the records and accepted documents show: Marine water pump BAP-115: Mount the pump on a rigid foundation above the bilge.",
      "Is a coarser strainer than 5 mm fine for the BAP-115? -> There is not enough accepted evidence to answer this.",
@@ -266,49 +305,57 @@
     ]
    }
   },
-  "size": {
-   "model_calls": 38,
-   "average_tokens_in": 1059,
-   "largest_tokens_in": 1990,
-   "average_tokens_out": 77,
-   "estimated_usd_per_call": 0.0058
+  "writers": {
+   "questions_with_a_model_call": 38,
+   "written_by": {
+    "mock": 19
+   },
+   "not_answered": 19,
+   "statements_removed_by_the_checker": 0
   },
   "latency": {
    "AGENT": {
     "questions": 3,
-    "median_ms": 237,
-    "p95_ms": 483,
-    "slowest_ms": 483
+    "median_ms": 227,
+    "p95_ms": 497,
+    "slowest_ms": 497
    },
    "CALCULATION": {
     "questions": 3,
-    "median_ms": 90,
-    "p95_ms": 132,
-    "slowest_ms": 132
+    "median_ms": 55,
+    "p95_ms": 109,
+    "slowest_ms": 109
    },
    "DENIED": {
     "questions": 2,
-    "median_ms": 16,
-    "p95_ms": 16,
-    "slowest_ms": 16
+    "median_ms": 17,
+    "p95_ms": 22,
+    "slowest_ms": 22
    },
    "DOCUMENTS": {
     "questions": 41,
-    "median_ms": 166,
-    "p95_ms": 232,
-    "slowest_ms": 243
+    "median_ms": 171,
+    "p95_ms": 237,
+    "slowest_ms": 275
    },
    "LOOKUP": {
     "questions": 9,
-    "median_ms": 40,
-    "p95_ms": 62,
-    "slowest_ms": 62
+    "median_ms": 45,
+    "p95_ms": 61,
+    "slowest_ms": 61
    }
+  },
+  "size": {
+   "model_calls": 38,
+   "average_tokens_in": 1072,
+   "largest_tokens_in": 1990,
+   "average_tokens_out": 79,
+   "estimated_usd_per_call": 0.0059
   },
   "false_statements": {
    "A changed number": {
-    "passed": 6,
-    "of": 6,
+    "passed": 7,
+    "of": 7,
     "wrong": []
    },
    "An invented quote": {

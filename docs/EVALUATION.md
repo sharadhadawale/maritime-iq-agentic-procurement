@@ -40,6 +40,7 @@ synthetic, and with 20 to 30 cases for each check, one case is 3 to 5 points.
 | **Answers of the mock** | | |
 | Questions about ERP records are right | 10 of 10 | **10 of 10** |
 | The answer to a document question holds the fact | 24 of 33 | **10 of 20** |
+| The same, also counting the quote below the answer | 24 of 33 | **10 of 20** |
 | Questions that no document answers get no answer | 12 of 12 | **5 of 6** |
 
 The held-out numbers in this table are the same as in their first run, which is kept in
@@ -72,7 +73,7 @@ stops it.
 
 | False statement | Stopped, development | Stopped, held-out |
 |---|---|---|
-| A changed number | 12 of 12 | 6 of 6 |
+| A changed number | 12 of 12 | 7 of 7 |
 | An invented quote | 14 of 14 | 7 of 7 |
 | No source, or a source that does not exist | 28 of 28 | 14 of 14 |
 | A supplier that the source does not name | 14 of 14 | 7 of 7 |
@@ -93,11 +94,11 @@ own time.
 
 | Route | Median | 95% within |
 |---|---|---|
-| Refused by a rule | 16 to 17 ms | 37 ms |
-| Exact fact | 40 to 47 ms | 62 ms |
-| Calculation | 90 to 143 ms | 191 ms |
-| Document question | 166 to 183 ms | 330 ms |
-| Agent | 237 to 430 ms | 676 ms |
+| Refused by a rule | 17 to 18 ms | 56 ms |
+| Exact fact | 36 to 45 ms | 61 ms |
+| Calculation | 55 to 62 ms | 138 ms |
+| Document question | 171 to 179 ms | 253 ms |
+| Agent | 227 to 384 ms | 702 ms |
 
 The ranges are the two sets. The groups are small (2 to 47 questions), so the 95% column is
 little more than the slowest one. A trace shows that opening the connection to the MCP server
@@ -143,6 +144,23 @@ This has not been run. It needs `ANTHROPIC_API_KEY` in `.env` and costs money:
 .\scripts\evaluate.ps1 -Claude
 ```
 
-It makes about 85 calls: roughly 0.55 USD by the estimate above, plus thinking. It stops at
-the daily limit and saves its report as `results-claude.json`. "A model that lies" is left
-out, because it needs no real model.
+It makes about 85 calls, and one more for each answer that must be repaired: roughly
+0.55 USD by the estimate above, plus thinking. It saves its report as `results-claude.json`.
+"A model that lies" is left out, because it needs no real model.
+
+Decided before any result was seen:
+
+- **Both ways of counting are reported.** A model may write "45 °C" where the document says
+  "45 C". The strict count calls that wrong. The second count also accepts the fact in the
+  quote that the user sees below the answer.
+- **The report says who wrote each answer.** If a call fails, rules answer instead. Those
+  answers are counted apart, so they cannot pass for Claude's.
+- **A rejected key or the cost limit stops the run** at the next question.
+- **Tokens and cost come from the API's own numbers**, including unusable answers. A call
+  that times out has no numbers, so its cost is missing.
+- **Every answer is saved in full**, so that a person can judge it.
+
+The whole path was rehearsed against a local stand-in for the API: normal answers, declined
+and cut-off answers, a rejected key and a reached limit. That tests this program, not Claude.
+Preparing it exposed a fault: a cut-off or malformed answer was recorded as free, so the
+daily limit counted too little. It is fixed and has a test.

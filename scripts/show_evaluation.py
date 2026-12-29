@@ -13,6 +13,8 @@ def show(name: str, value, depth: int, wrong: bool) -> None:
         print(f"{space}{name.replace('_', ' ')}: {value['passed']} of {value['of']}")
         for case in value["wrong"] if wrong else []:
             print(f"{space}  - {case}")
+    elif isinstance(value, list):
+        print(f"{space}{name.replace('_', ' ')}: {len(value)}, to read in the file")
     elif isinstance(value, dict):
         print(f"{space}{name.replace('_', ' ')}")
         for key, inner in value.items():

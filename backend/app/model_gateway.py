@@ -117,14 +117,14 @@ class ClaudeProvider:
         )
 
     async def answer(self, task: Task) -> Reply:
+        schema = {"type": "json_schema", "schema": anthropic.transform_schema(task.schema)}
         try:
-            response = await self._client.beta.messages.parse(
+            response = await self._client.beta.messages.create(
                 model=self._settings.model_name,
                 max_tokens=self._settings.model_max_output_tokens,
                 system=task.instructions,
                 messages=[{"role": "user", "content": task.content}],
-                output_config={"effort": self._settings.model_effort},
-                output_format=task.schema,
+                output_config={"effort": self._settings.model_effort, "format": schema},
                 # If a safety check declines the request, another model may answer it.
                 betas=["server-side-fallback-2026-07-01"],
                 fallbacks="default",
@@ -134,12 +134,17 @@ class ClaudeProvider:
             raise ModelError(f"status {exc.status_code}", temporary) from exc
         except anthropic.APIConnectionError as exc:
             raise ModelError("no connection", temporary=True) from exc
-        except (anthropic.AnthropicError, ValidationError, ValueError) as exc:
+        except (anthropic.AnthropicError, ValueError) as exc:
             raise ModelError("unusable answer") from exc
+        # Read first: an answer that cannot be used is billed too.
         used = (response.usage.input_tokens, response.usage.output_tokens)
-        if response.stop_reason != "end_turn" or response.parsed_output is None:
+        if response.stop_reason != "end_turn":
             raise ModelError(f"stopped: {response.stop_reason}", tokens=used)
-        return Reply(response.parsed_output, response.model, *used)
+        text = "".join(block.text for block in response.content if block.type == "text")
+        try:
+            return Reply(task.schema.model_validate_json(text), response.model, *used)
+        except ValidationError as exc:
+            raise ModelError("unusable answer", tokens=used) from exc
 
 
 # --- Reading document fields (used by extraction.py)
