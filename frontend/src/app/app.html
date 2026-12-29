@@ -1,0 +1,57 @@
+<header>
+  <h1>Maritime Agentic ERP</h1>
+  <p>Demo environment. All companies and people are fictional.</p>
+</header>
+
+<main>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <section aria-labelledby="workspace">
+    <h2 id="workspace">Workspace</h2>
+    <label for="user">Demo user</label>
+    <select id="user" #user (change)="signIn(user.value)">
+      <option value="">Choose a user</option>
+      @for (u of users(); track u.user_id) {
+        <option [value]="u.user_id">{{ u.name }}</option>
+      }
+    </select>
+
+    @if (session(); as s) {
+      <label for="client">Client</label>
+      <select id="client" #company (change)="selectClient(company.value)">
+        <option value="">Choose a client</option>
+        @for (c of s.me.clients; track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      <p class="hint">Only clients this user is authorised for are listed.</p>
+    }
+
+    @if (client(); as c) {
+      <p class="active" role="status">
+        Working as <strong>{{ c.name }}</strong>
+      </p>
+    }
+  </section>
+
+  <section aria-labelledby="services">
+    <h2 id="services">Services</h2>
+    @if (readiness(); as r) {
+      <ul>
+        @for (d of r.dependencies; track d.name) {
+          <li>
+            <span>{{ d.name }}</span>
+            <span [class]="d.status">{{ d.status === 'up' ? 'Available' : 'Unavailable' }}</span>
+          </li>
+        }
+      </ul>
+    } @else if (readinessFailed()) {
+      <p>Service status could not be loaded.</p>
+    } @else {
+      <p>Checking services…</p>
+    }
+    <button type="button" (click)="checkServices()">Check again</button>
+  </section>
+</main>
