@@ -21,11 +21,13 @@ describe('App', () => {
     http.expectOne('/api/v1/demo/users').flush([
       { user_id: 'nina', name: 'Nina' },
       { user_id: 'joan', name: 'Joan' },
+      { user_id: 'fay', name: 'Fay' },
+      { user_id: 'sam', name: 'Sam' },
     ]);
     await fixture.whenStable();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => http.verify({ ignoreCancelled: true }));
 
   function flushHealth(): void {
     http.expectOne('/health/ready').flush({ status: 'ready', dependencies: [] });
@@ -38,12 +40,44 @@ describe('App', () => {
     await fixture.whenStable();
   }
 
-  async function signIn(user: string, clients: { id: string; name: string }[]): Promise<void> {
+  async function signIn(
+    user: string,
+    clients: { id: string; name: string }[],
+    roles = ['client_staff'],
+  ): Promise<void> {
     await choose('#user', user);
     http.expectOne('/api/v1/demo/token').flush({ access_token: `token-${user}` });
-    http.expectOne('/api/v1/me').flush({ user_id: user, roles: [], clients });
+    http.expectOne('/api/v1/me').flush({ user_id: user, roles, clients });
     await fixture.whenStable();
   }
+
+  /** Answers one waiting request for a screen. */
+  async function answer(path: string, body: unknown): Promise<void> {
+    http.expectOne(`/api/v1${path}`).flush(body as object);
+    await fixture.whenStable();
+  }
+
+  async function openAs(client: typeof NORTHSTAR): Promise<void> {
+    await choose('#client', client.id);
+    await answer('/client-context', client);
+  }
+
+  async function press(text: string): Promise<void> {
+    const button = [...page.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+    expect(button, `button "${text}"`).toBeTruthy();
+    button!.click();
+    await fixture.whenStable();
+  }
+
+  async function submit(values: Record<string, string>): Promise<void> {
+    for (const [name, value] of Object.entries(values)) {
+      page.querySelector<HTMLInputElement>(`main [name="${name}"]`)!.value = value;
+    }
+    page.querySelector('main form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+  }
+
+  const menu = () => [...page.querySelectorAll('nav button')].map((b) => b.textContent?.trim());
 
   it('lists only the clients the API authorises', async () => {
     flushHealth();
@@ -54,7 +88,7 @@ describe('App', () => {
 
   it('explains when a user has no client workspace', async () => {
     flushHealth();
-    await signIn('joan', []);
+    await signIn('joan', [], []);
     expect(page.querySelector('#client')).toBeNull();
     expect(page.querySelector('.hint')?.textContent).toContain('no client workspace');
   });
@@ -69,6 +103,8 @@ describe('App', () => {
     request.flush(NORTHSTAR);
     await fixture.whenStable();
     expect(page.querySelector('.active')?.textContent).toContain('Northstar Shipping');
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
   });
 
   it('cancels a slow request when the client changes', async () => {
@@ -81,6 +117,8 @@ describe('App', () => {
     http.expectOne('/api/v1/client-context').flush(BLUEWAKE);
     await fixture.whenStable();
     expect(page.querySelector('.active')?.textContent).toContain('BlueWake Maritime');
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
   });
 
   it('clears the active client when the user changes', async () => {
@@ -89,7 +127,10 @@ describe('App', () => {
     await choose('#client', 'northstar');
     http.expectOne('/api/v1/client-context').flush(NORTHSTAR);
     await fixture.whenStable();
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
     await choose('#user', '');
+    flushHealth();
     expect(page.querySelector('.active')).toBeNull();
     expect(page.querySelector('#client')).toBeNull();
   });
@@ -116,5 +157,173 @@ describe('App', () => {
     );
     await fixture.whenStable();
     expect(page.querySelector('.down')?.textContent).toBe('Unavailable');
+  });
+
+  // --- P1 screens
+
+  it('shows each role only its own screens', async () => {
+    flushHealth();
+    await signIn('fay', [NORTHSTAR], ['finance']);
+    expect(menu()).toEqual([]); // Nothing before a client is chosen.
+    await openAs(NORTHSTAR);
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    expect(menu()).toEqual([
+      'Company Registry',
+      'Contact Card',
+      'Accounting',
+      'Procurement',
+      'Synchronisation',
+    ]);
+    await signIn('sam', [], ['supplier']);
+    expect(menu()).toEqual(['Supplier Portal']);
+    await answer('/portal/clients', []);
+    await answer('/portal/rfqs', []);
+    await answer('/portal/orders', []);
+  });
+
+  it('removes one client from the screen before loading the next', async () => {
+    flushHealth();
+    await signIn('nina', [NORTHSTAR, BLUEWAKE]);
+    await openAs(NORTHSTAR);
+    await answer('/suppliers', [
+      {
+        supplier_id: 'SUP-002',
+        legal_name: 'North Only Ltd',
+        category: 'Paint',
+        certificate_expiry: '2027-01-01',
+        state: 'APPROVED',
+        vessel_ids: [],
+        eligibility: { eligible: true, reasons: [] },
+      },
+    ]);
+    await answer('/registration-requests', []);
+    expect(page.textContent).toContain('North Only Ltd');
+    await openAs(BLUEWAKE);
+    expect(page.textContent).not.toContain('North Only Ltd');
+    const request = http.expectOne('/api/v1/suppliers');
+    expect(request.request.headers.get('X-Client-ID')).toBe('bluewake');
+    request.flush([]);
+    await answer('/registration-requests', []);
+  });
+
+  it('collects a registration in steps, then saves and sends it', async () => {
+    flushHealth();
+    await signIn('nina', [NORTHSTAR]);
+    await openAs(NORTHSTAR);
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    await press('Register supplier');
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    await answer('/directory', []);
+
+    await submit({ legal_name: 'New Co', country: 'Norway', category: 'Paint' });
+    await submit({
+      tax_reference: 'NO-123',
+      registration_number: 'R-9',
+      certificate_expiry: '2028-01-01',
+    });
+    expect(page.querySelector('.facts')?.textContent).toContain('NO-123');
+    await press('Send to JCDS');
+    const created = http.expectOne((r) => r.method === 'POST');
+    expect(created.request.body).toEqual({
+      type: 'NEW',
+      supplier_id: null,
+      details: {
+        legal_name: 'New Co',
+        country: 'Norway',
+        category: 'Paint',
+        tax_reference: 'NO-123',
+        registration_number: 'R-9',
+        certificate_expiry: '2028-01-01',
+      },
+    });
+    created.flush({ request_id: 'REG-1' });
+    http
+      .expectOne('/api/v1/registration-requests/REG-1/submit')
+      .flush({ error: { message: 'Not complete.' } }, { status: 422, statusText: 'Invalid' });
+    await fixture.whenStable();
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('Not complete.');
+    // Saving refreshed the lists.
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    await answer('/directory', []);
+  });
+
+  it('does not offer verification to the person who entered the account', async () => {
+    flushHealth();
+    await signIn('fay', [NORTHSTAR], ['finance']);
+    await openAs(NORTHSTAR);
+    await answer('/suppliers', []);
+    await answer('/registration-requests', []);
+    await press('Accounting');
+    const account = {
+      supplier_id: 'SUP-001',
+      legal_name: 'Demo',
+      bank_code: 'FICTSGHB',
+      account_reference: '••••1234',
+      currency: 'USD',
+      status: 'PENDING',
+      approved_for_payment: false,
+    };
+    await answer('/accounting/accounts', [
+      { ...account, account_id: 1, entered_by: 'fay' },
+      { ...account, account_id: 2, entered_by: 'finn' },
+    ]);
+    await answer('/accounting/audit', []);
+    const [own, other] = [...page.querySelectorAll('main tbody tr')];
+    expect(own.querySelector('button')).toBeNull();
+    expect(own.textContent).toContain('Someone else must verify this');
+    expect(other.querySelector('button')?.textContent?.trim()).toBe('Verify');
+  });
+
+  it('sends a supplier quote with exact prices', async () => {
+    flushHealth();
+    await signIn('sam', [], ['supplier']);
+    await answer('/portal/clients', [NORTHSTAR]);
+    await answer('/portal/rfqs', [
+      {
+        client_id: 'northstar',
+        rfq_id: 'RFQ-00001',
+        title: 'Ropes',
+        vessel_name: 'Demo Vessel',
+        currency: 'USD',
+        quote_due: '2027-01-01',
+        required_by: '2027-02-01',
+        status: 'OPEN',
+        lines: [{ line_no: 1, item: 'Rope', quantity: '2.500', unit: 'M' }],
+        quotation: null,
+      },
+    ]);
+    await answer('/portal/orders', []);
+    await press('Ropes');
+    await submit({
+      'price:1': '10.10',
+      lead_days: '5',
+      warranty_months: '12',
+      valid_until: '2027-03-01',
+    });
+    const sent = http.expectOne('/api/v1/portal/rfqs/northstar/RFQ-00001/quotation');
+    expect(sent.request.body).toEqual({
+      lines: [{ line_no: 1, unit_price: '10.10' }],
+      lead_days: 5,
+      warranty_months: 12,
+      valid_until: '2027-03-01',
+    });
+    expect(sent.request.headers.has('X-Client-ID')).toBe(false);
+  });
+
+  it('signs out when the session has ended', async () => {
+    flushHealth();
+    await signIn('sam', [], ['supplier']);
+    http
+      .match(() => true)
+      .filter((r) => !r.cancelled)[0]
+      .flush({ error: { message: 'x' } }, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    expect(page.querySelector('[role=alert]')?.textContent).toContain('session has ended');
+    expect(menu()).toEqual([]);
+    flushHealth();
   });
 });

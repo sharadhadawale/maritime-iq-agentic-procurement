@@ -1,7 +1,7 @@
 """Synchronisation worker: python -m app.worker
 
-P0 proves delivery, retries, duplicates and dead-lettering. The supplier and
-finance projections are added in P1.
+Publishes outbox events, handles them, and delivers to the simulated vessels.
+Delivery is at least once, so every handler is safe to repeat.
 """
 
 import asyncio
@@ -15,11 +15,13 @@ from aio_pika.abc import AbstractIncomingMessage
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
+from app import portal, projections, registration, vessels
 from app.config import Settings, get_settings
 from app.databases import Databases
 from app.demo_data import CLIENTS
-from app.messaging import Event, Topology, connect, declare
+from app.messaging import Event, Topology, connect, declare, publish
 from app.observability import configure_logging, correlation_id
+from app.outbox import mark, pending_events
 from app.tenancy import TenantContext
 
 logger = logging.getLogger(__name__)
@@ -31,56 +33,117 @@ class PermanentError(Exception):
     """Trying again cannot help, so the message goes straight to the dead queue."""
 
 
-def foundation_handler(databases: Databases) -> Handler:
+async def record_probe(db: Databases, event: Event) -> None:
+    registry = db.registry(TenantContext(event.client_id))
+    try:
+        await registry.processed_events.insert_one(
+            {
+                "_id": str(event.event_id),
+                "event_type": event.event_type,
+                "processed_at": datetime.now(UTC),
+            }
+        )
+    except DuplicateKeyError:
+        logger.info("event already processed")
+
+
+# Each event type may come from one source only.
+HANDLERS: dict[tuple[str, str], Callable[[Databases, Event], Awaitable[None]]] = {
+    ("registry", PROBE_EVENT): record_probe,
+    ("registry", "registration.submitted"): registration.receive_submission,
+    ("jcds", "registration.decided"): projections.receive_decision,
+    ("jcds", "supplier.profile_changed"): projections.receive_profile,
+    ("registry", "contact_card.saved"): projections.sync_contact_card,
+    ("registry", "vessel.sync_requested"): vessels.plan_deliveries,
+    ("erp", "rfq.published"): portal.publish_rfq,
+    ("erp", "order.issued"): portal.publish_order,
+    ("jcds", "quotation.submitted"): portal.receive_quotation,
+    ("jcds", "order.acknowledged"): portal.receive_acknowledgement,
+}
+
+
+def business_handler(databases: Databases) -> Handler:
     async def handle(event: Event) -> None:
         if event.client_id not in CLIENTS:
             raise PermanentError("unknown client")
-        if event.event_type != PROBE_EVENT:
+        handler = HANDLERS.get((event.source, event.event_type))
+        if not handler:
             raise PermanentError("unsupported event type")
-        registry = databases.registry(TenantContext(event.client_id))
         try:
-            # The event id is the key, so a repeated delivery has no second effect.
-            await registry.processed_events.insert_one(
-                {
-                    "_id": str(event.event_id),
-                    "event_type": event.event_type,
-                    "processed_at": datetime.now(UTC),
-                }
-            )
-        except DuplicateKeyError:
-            logger.info("event already processed")
+            await handler(databases, event)
+        except portal.LateQuotation as exc:
+            raise PermanentError("RFQ already closed") from exc
 
     return handle
 
 
 class SyncWorker:
-    def __init__(self, settings: Settings, handler: Handler, topology: Topology | None = None):
+    def __init__(
+        self,
+        settings: Settings,
+        handler: Handler,
+        topology: Topology | None = None,
+        databases: Databases | None = None,
+    ):
         self._settings = settings
         self._handler = handler
         self._topology = topology or Topology()
+        self._databases = databases  # Without it, the worker only consumes.
         self._channel = None
-        self.ready = asyncio.Event()
 
     async def run(self, stop: asyncio.Event) -> None:
         connection = await connect(self._settings, robust=True)
         async with connection:
             self._channel = await connection.channel(publisher_confirms=True)
             await self._channel.set_qos(prefetch_count=10)
-            _, queue = await declare(
-                self._channel, self._topology, self._settings.worker_retry_delay_ms
+            exchange, queue = await declare(
+                self._channel, self._topology, self._settings.worker_retry_delays_ms
             )
             await queue.consume(self._on_message)
-            self.ready.set()
             logger.info("worker is consuming")
-            while not stop.is_set():
-                if self._settings.worker_heartbeat_file and not (
-                    connection.is_closed or connection.reconnecting
-                ):
-                    self._settings.worker_heartbeat_file.touch()
-                try:
-                    await asyncio.wait_for(stop.wait(), 2)
-                except TimeoutError:
-                    continue
+            loops = []
+            if self._databases:
+                poll = self._settings.worker_poll_seconds
+                loops = [
+                    self._repeat(stop, poll, lambda: self._publish_pending(exchange)),
+                    self._repeat(stop, poll, self._deliver_to_vessels),
+                    self._repeat(stop, 60, lambda: registration.notify_expired(self._databases)),
+                ]
+            await asyncio.gather(self._repeat(stop, 2, lambda: self._beat(connection)), *loops)
+
+    async def _repeat(
+        self, stop: asyncio.Event, seconds: float, work: Callable[[], Awaitable[object]]
+    ) -> None:
+        """An outage makes one round fail; the next round tries again."""
+        while not stop.is_set():
+            try:
+                await work()
+            except Exception as exc:
+                logger.warning("background round failed (%s)", type(exc).__name__)
+            try:
+                await asyncio.wait_for(stop.wait(), seconds)
+            except TimeoutError:
+                continue
+
+    async def _beat(self, connection) -> None:
+        file = self._settings.worker_heartbeat_file
+        if file and not (connection.is_closed or connection.reconnecting):
+            file.touch()
+
+    async def _publish_pending(self, exchange) -> None:
+        for event in await pending_events(self._databases):
+            await publish(exchange, event)
+            # If this fails the event is published twice, which handlers allow.
+            await mark(self._databases, event, "PUBLISHED", only_from=("PENDING",))
+
+    async def _deliver_to_vessels(self) -> None:
+        for tenant in map(TenantContext, CLIENTS):
+            await vessels.deliver_due(self._databases, tenant)
+
+    async def _track(self, event: Event, status: str, attempt: int, error: str | None) -> None:
+        if self._databases and event.client_id in CLIENTS:
+            active = ("PENDING", "PUBLISHED", "RETRYING")
+            await mark(self._databases, event, status, active, attempt, error)
 
     async def _on_message(self, message: AbstractIncomingMessage) -> None:
         attempt = int(message.headers.get("x-attempt", 1))
@@ -92,16 +155,23 @@ class SyncWorker:
         token = correlation_id.set(event.correlation_id)
         try:
             await self._handler(event)
-        except PermanentError as exc:
-            await self._move(message, self._topology.dead, attempt, str(exc))
+            await self._track(event, "PROCESSED", attempt, None)
         except Exception as exc:
-            if attempt < self._settings.worker_max_attempts:
-                await self._move(message, self._topology.retry, attempt + 1, type(exc).__name__)
+            permanent = isinstance(exc, PermanentError)
+            reason = str(exc) if permanent else type(exc).__name__
+            delays = self._settings.worker_retry_delays_ms
+            if not permanent and attempt <= len(delays):
+                status, queue = "RETRYING", self._topology.retry(delays[attempt - 1])
             else:
-                await self._move(message, self._topology.dead, attempt, type(exc).__name__)
+                status, queue = "FAILED", self._topology.dead
+            try:
+                await self._track(event, status, attempt, reason)
+            except Exception as failure:
+                logger.warning("could not record event status (%s)", type(failure).__name__)
+            await self._move(message, queue, attempt + (status == "RETRYING"), reason)
         else:
             await message.ack()
-            logger.info("event processed")
+            logger.info("%s processed", event.event_type)
         finally:
             correlation_id.reset(token)
 
@@ -131,7 +201,7 @@ async def main() -> None:
     except NotImplementedError:
         pass  # Windows stops the process directly.
     try:
-        await SyncWorker(settings, foundation_handler(databases)).run(stop)
+        await SyncWorker(settings, business_handler(databases), databases=databases).run(stop)
     finally:
         await databases.close()
 

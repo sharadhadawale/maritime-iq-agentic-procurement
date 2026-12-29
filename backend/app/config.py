@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +22,9 @@ class _Base(BaseSettings):
     sqlserver_port: int = 1433
     # Local containers use a self-signed certificate. Keep this off elsewhere.
     sqlserver_trust_certificate: bool = False
+
+    # Tests use "test_" to get their own databases beside the demo ones.
+    database_prefix: str = Field(default="", pattern=r"^([a-z]+_)?$")
 
     # One credential per database. None of them opens another client's data.
     jcds_password: SecretStr
@@ -54,8 +57,12 @@ class Settings(_Base):
     rabbitmq_password: SecretStr = Field(
         validation_alias=AliasChoices("rabbitmq_password", "ERP_RABBITMQ_PASSWORD")
     )
-    worker_max_attempts: int = Field(default=3, ge=1, le=10)
-    worker_retry_delay_ms: int = Field(default=5000, ge=10, le=600_000)
+    # One wait per retry, so the number of retries is bounded.
+    worker_retry_delays_ms: tuple[Annotated[int, Field(ge=10, le=600_000)], ...] = Field(
+        default=(1_000, 5_000, 30_000), min_length=1, max_length=10
+    )
+    worker_poll_seconds: float = Field(default=0.5, gt=0, le=60)
+    vessel_retry_max_seconds: int = Field(default=60, ge=1, le=3600)
     worker_heartbeat_file: Path | None = None
 
     health_timeout_seconds: float = Field(default=2.0, gt=0, le=10)

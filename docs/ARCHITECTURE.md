@@ -2,7 +2,8 @@
 
 Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
 `python docs/diagrams/generate.py`. Start with the
-[master architecture](diagrams/00-master-architecture.svg).
+[master architecture](diagrams/00-master-architecture.svg). The
+[sequence diagrams](SEQUENCES.md) show each P1 workflow step by step.
 
 | Diagram | Shows |
 |---|---|
@@ -25,60 +26,133 @@ Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
 | Optional AI extension | P2 to P4 | Reads and explains. It cannot approve, pay, change bank details or create orders |
 | Future ML | P5 | Only if there is enough real history. The 100 synthetic purchases are not enough |
 
-## One agent instead of two
+V3.2 planned two agents. V3.3 has one **Maritime Procurement Intelligence Agent**
+with both as modes, because they needed the same tools, permissions and limits.
+Risk scoring, duplicate matching, certificate expiry, bank verification and
+synchronisation are rules or services, not agents.
 
-V3.2 had a *Procurement Copilot* (answers questions) and a *Procurement
-Intelligence* agent (analyses exceptions). V3.3 has one **Maritime Procurement
-Intelligence Agent** with both as modes, chosen by the decision router. They
-needed the same tools, permissions, evidence and limits, so two agents would add
-cost and a second place to get access control wrong. Risk scoring, duplicate
-matching, certificate expiry, bank verification and synchronisation are rules or
-services, not agents.
+## Where each record lives
+
+| Record | Source of truth | Copies |
+|---|---|---|
+| Supplier profile and status | JCDS (MongoDB) | Each subscribed client's registry |
+| Registration request | Client registry until sent, then JCDS decides | Each side keeps its own index entry |
+| Contact Card, bank entry, vessel assignment | Client registry (MongoDB) | SQL Server; vessels, without bank details |
+| Bank verification, payment link | Accounting schema (SQL Server) | None |
+| RFQ, order | Procurement schema (SQL Server) | Supplier Portal, without the budget |
+| Quotation, acknowledgement | Supplier Portal (JCDS) | Procurement schema |
+
+`supplier_master.jcds_supplier_id` is the unique link to MongoDB, and
+`supplier_key` is the SQL key that other SQL tables use. No foreign key crosses
+databases. `source_version` and `profile_version` say which card and profile a
+SQL row was built from.
+
+## State machines
+
+Registration request:
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> SUBMITTED
+    DRAFT --> WITHDRAWN
+    SUBMITTED --> VERIFIED: verifier
+    SUBMITTED --> RETURNED: verifier
+    SUBMITTED --> REJECTED: verifier
+    VERIFIED --> APPROVED: approver
+    VERIFIED --> RETURNED: approver
+    VERIFIED --> REJECTED: approver
+    RETURNED --> SUBMITTED
+    RETURNED --> WITHDRAWN
+```
+
+Supplier eligibility:
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING_VERIFICATION
+    PENDING_VERIFICATION --> PENDING_APPROVAL
+    PENDING_VERIFICATION --> REJECTED
+    PENDING_APPROVAL --> APPROVED
+    PENDING_APPROVAL --> REJECTED
+    PENDING_APPROVAL --> PENDING_VERIFICATION: returned
+    REJECTED --> PENDING_VERIFICATION: new request
+    APPROVED --> EXPIRED: certificate date passes
+    EXPIRED --> APPROVED: renewal approved
+    APPROVED --> BLACKLISTED
+    BLACKLISTED --> APPROVED: reinstated
+```
+
+The two are separate. A renewal is a request, so sending or rejecting one leaves
+the approved profile alone, and approving one cannot lift a blacklisting. EXPIRED
+is worked out from the date and never stored, so it cannot be out of date.
+
+A supplier can receive an RFQ or order only when it is approved, unexpired, not
+blacklisted or flagged as a duplicate, complete, financially verified by that
+client, and assigned to that vessel. This is checked against JCDS when the RFQ is
+created, when the order is created and again when it is approved.
 
 ## Low-level design
 
-| File in `backend/app` | Responsibility |
-|---|---|
-| `main.py` | Builds the app; health, identity and demo sign-in routes |
-| `security.py` | Token, role, client and supplier-ownership checks |
-| `tenancy.py` | The only source of tenant database names, accounts and cache keys |
-| `databases.py` | One connection account per database |
-| `suppliers.py` | Read-only, tenant-scoped views |
-| `eligibility.py` | Supplier eligibility rules |
-| `messaging.py` | Event envelope, queues and confirmed publishing |
-| `worker.py` | Validation, duplicates, retries and dead-lettering |
-| `bootstrap.py`, `seed.py`, `sql/` | Databases, accounts, tables and fictional data |
-| `health.py` | Signs in to each store as the application does |
-| `observability.py`, `errors.py` | JSON logs, spans, correlation IDs, one error format |
-| `model_gateway.py` | The only route to a language model; mock only |
+| File in `backend/app` | Input | Process | Output |
+|---|---|---|---|
+| `registration.py` | Request form, JCDS decision | Check completeness, find exact duplicates, move both state machines | Approved supplier, event |
+| `contact_cards.py` | Contact, vessels, bank entry | Check version and ownership, save card, history and event together | New card version |
+| `projections.py` | `contact_card.saved` | Update Procurement, then Accounting, in separate transactions | SQL records and receipts |
+| `accounting.py` | Pending account | Require a second finance user | Verified account linked for payment |
+| `vessels.py` | Both receipts | Work out what each vessel should hold; retry while offline | Vessel copy (simulated) |
+| `procurement.py` | RFQ, quotations, decision | Check eligibility, rank, enforce two people | RFQ, order, events |
+| `portal.py` | Supplier token | Limit to that supplier and its clients | Quotations, acknowledgements |
+| `synchronisation.py` | Card and target versions | Compare; replay or resend on request | Status, repaired records |
+| `worker.py` | Outbox events | Publish, retry with growing delays, dead-letter | One lasting effect per version |
+| `eligibility.py` | Supplier, finance status, date | Rules | Status and reasons |
 
-Input, process, output for a tenant request:
+Shared parts: `security.py`, `tenancy.py`, `databases.py`, `outbox.py`,
+`messaging.py`, `errors.py`, `observability.py`, `health.py`. `bootstrap.py`,
+`seed.py` and `sql/` create the databases. `model_gateway.py` is the only route to
+a language model. It is a mock, and nothing in the ERP calls it.
 
-| Input | Process | Output |
-|---|---|---|
-| Token and `X-Client-ID` | Check signature, role, then client. Open that client's database with its own account | Only that client's records |
-| Token of a supplier user | Take the supplier from the token, find its subscriptions | Only its own transactions |
-| Event | Check the format, client and type. Record its ID | One effect, a retry, or the dead queue |
+## Quotation score
+
+Each part is measured against the best offer, with exact decimals:
+
+```text
+score = 60 x lowest total / total
+      + 30 x (shortest delivery + 1) / (delivery + 1)
+      + 10 x warranty / longest warranty
+```
+
+Ties go to the lower price, then the lower quotation number. All quotations for
+an RFQ use its currency. Line totals round half up to two decimals. The score is
+a guide, and the buyer may choose any valid quotation.
 
 ## Decisions
 
 1. **Isolation is enforced twice.** The API checks the signed token, and MongoDB
-   and SQL Server refuse the wrong account. A mistake in one layer does not
-   expose another client.
+   and SQL Server refuse the wrong account.
 2. **The dropdown grants nothing.** It only names a client the token must list.
 3. **A hidden record looks missing.** Another client's supplier returns the same
    404 as one that does not exist.
 4. **Separate databases, not a tenant column.** A forgotten filter cannot leak
    data. The cost is running each schema change once per client.
-5. **JCDS is shared, so it is filtered.** Every query includes the client or the
-   supplier. The portal copy leaves out price, vessel and contact details.
-6. **Finance status belongs to the client.** SUP-008 is eligible for BlueWake
-   but not for Northstar, which has not verified its bank details.
-7. **The database enforces vessel assignment.** A composite foreign key refuses
-   a purchase for a vessel the supplier is not assigned to.
-8. **At-least-once delivery with an inbox.** Messages may arrive twice but count
-   once. In P1 the inbox entry and the SQL change must share one transaction, so
-   the inbox moves to SQL Server for SQL projections.
-9. **One backend image, three jobs.** API, worker and bootstrap share code. Only
-   bootstrap receives administrator passwords.
-10. **PostgreSQL is optional.** It serves RAG only, so it stays off until P3.
+5. **JCDS is shared, so it is filtered.** Every query for client or supplier data
+   includes the client or the supplier.
+6. **Finance status belongs to the client.** SUP-008 is eligible for BlueWake but
+   not for Northstar, which has not verified its bank details.
+7. **The database backs up the important rules.** It refuses an unassigned
+   vessel, a payment link to an unverified account, one person in both approval
+   roles, a second live order for an RFQ, and a non-synthetic bank reference.
+8. **At-least-once delivery, made safe by versions.** P0 planned an inbox of event
+   IDs. P1 uses versions instead, because an inbox stops repeats but not old
+   events arriving late. There is no claim of exactly-once messaging.
+9. **Events carry IDs and versions, never values.** Bank details and prices do not
+   enter RabbitMQ or the logs. The worker reads the current record, so a late
+   event still applies the newest data.
+10. **Each target has its own transaction and receipt.** If Accounting is down,
+    Procurement keeps its result and only Accounting is retried.
+11. **Vessels need both receipts and a current approval.** The approval is read
+    when the delivery is planned, not taken from the event.
+12. **An issued order stands if a certificate later expires.** Only new orders are
+    blocked. Blacklisting also blocks acknowledgement.
+13. **One backend image, three jobs.** Only bootstrap has administrator passwords.
+14. **Seed data loads once.** Starting the stack again never overwrites changes.

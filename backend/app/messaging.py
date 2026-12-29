@@ -1,12 +1,13 @@
 """RabbitMQ topology and publishing.
 
 erp.events --> sync.events --> worker --> done
-                    ^             |-- temporary failure --> sync.retry (waits)
+                    ^             |-- temporary failure --> sync.retry.<ms> (waits)
                     |                                            |
                     +--------------------------------------------+
                                   |-- permanent failure --> sync.dead
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
@@ -20,14 +21,21 @@ from app.config import Settings
 
 
 class Event(BaseModel):
-    """The envelope for every message. Unknown fields are refused."""
+    """The envelope for every message. Unknown fields are refused.
+
+    Events say what changed, not the new values. The worker reads the values from
+    the source database, so bank and price details never enter the broker.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     event_id: UUID
-    event_type: str = Field(pattern=r"^[a-z]+(\.[a-z_]+)+$", max_length=100)
+    event_type: str = Field(pattern=r"^[a-z_]+(\.[a-z_]+)+$", max_length=100)
     version: Literal[1] = 1
     client_id: str = Field(max_length=31)
+    source: Literal["registry", "jcds", "erp"] = "registry"
+    aggregate_id: str = Field(default="", max_length=100)
+    aggregate_version: int = Field(default=0, ge=0)
     occurred_at: datetime
     correlation_id: str = Field(max_length=64)
     payload: dict[str, Any] = {}
@@ -46,12 +54,12 @@ class Topology:
         return f"{self.prefix}sync.events"
 
     @property
-    def retry(self) -> str:
-        return f"{self.prefix}sync.retry"
-
-    @property
     def dead(self) -> str:
         return f"{self.prefix}sync.dead"
+
+    def retry(self, delay_ms: int) -> str:
+        # The delay is in the name because a queue's settings cannot be changed.
+        return f"{self.prefix}sync.retry.{delay_ms}"
 
 
 async def connect(settings: Settings, robust: bool = False) -> AbstractRobustConnection:
@@ -64,21 +72,22 @@ async def connect(settings: Settings, robust: bool = False) -> AbstractRobustCon
     )
 
 
-async def declare(channel: AbstractRobustChannel, topology: Topology, retry_delay_ms: int):
+async def declare(channel: AbstractRobustChannel, topology: Topology, delays_ms: Iterable[int]):
     exchange = await channel.declare_exchange(
         topology.exchange, aio_pika.ExchangeType.TOPIC, durable=True
     )
     queue = await channel.declare_queue(topology.queue, durable=True)
     await queue.bind(exchange, routing_key="#")
-    await channel.declare_queue(
-        topology.retry,
-        durable=True,
-        arguments={
-            "x-message-ttl": retry_delay_ms,
-            "x-dead-letter-exchange": "",
-            "x-dead-letter-routing-key": topology.queue,
-        },
-    )
+    for delay in set(delays_ms):
+        await channel.declare_queue(
+            topology.retry(delay),
+            durable=True,
+            arguments={
+                "x-message-ttl": delay,
+                "x-dead-letter-exchange": "",
+                "x-dead-letter-routing-key": topology.queue,
+            },
+        )
     await channel.declare_queue(topology.dead, durable=True)
     return exchange, queue
 

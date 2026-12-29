@@ -1,61 +1,70 @@
-<header>
-  <h1>Maritime Agentic ERP</h1>
-  <p>Demo environment. All companies and people are fictional.</p>
-</header>
-
-<main>
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
-  }
-
-  <section aria-labelledby="workspace">
-    <h2 id="workspace">Workspace</h2>
+<header class="top">
+  <div class="brand">
+    <h1>Maritime Agentic ERP</h1>
+    <p>Demo environment. All companies and people are fictional.</p>
+  </div>
+  <div class="who">
     <label for="user">Demo user</label>
-    <select id="user" #user (change)="signIn(user.value)">
+    <select id="user" #user (mousedown)="api.loadUsers()" (change)="signIn(user.value)">
       <option value="">Choose a user</option>
-      @for (u of users(); track u.user_id) {
-        <option [value]="u.user_id">{{ u.name }}</option>
+      @for (u of api.users(); track u.user_id) {
+        <option [value]="u.user_id" [selected]="u.user_id === api.session()?.me?.user_id">
+          {{ u.name }}
+        </option>
       }
     </select>
+  </div>
+  @if (needsClient()) {
+    <div class="who">
+      <label for="client">Client</label>
+      <select id="client" #company (change)="api.selectClient(company.value)">
+        <option value="">Choose a client</option>
+        @for (c of api.session()?.me?.clients; track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </div>
+  }
+</header>
 
-    @if (session(); as s) {
-      @if (s.me.clients.length) {
-        <label for="client">Client</label>
-        <select id="client" #company (change)="selectClient(company.value)">
-          <option value="">Choose a client</option>
-          @for (c of s.me.clients; track c.id) {
-            <option [value]="c.id">{{ c.name }}</option>
-          }
-        </select>
-        <p class="hint">Only clients this user is authorised for are listed.</p>
-      } @else {
-        <p class="hint">This user has no client workspace. The Supplier Portal arrives in P1.</p>
+<div class="shell">
+  @if (views().length) {
+    <nav aria-label="Main">
+      @for (v of views(); track v.id) {
+        <button
+          type="button"
+          [attr.aria-current]="v.id === view() ? 'page' : null"
+          (click)="open(v.id)"
+        >
+          {{ v.label }}
+        </button>
       }
-    }
+    </nav>
+  }
 
-    @if (client(); as c) {
+  <main>
+    @if (api.error()) {
+      <p class="message bad" role="alert">{{ api.error() }}</p>
+    }
+    @if (api.client(); as c) {
       <p class="active" role="status">
         Working as <strong>{{ c.name }}</strong>
       </p>
     }
-  </section>
 
-  <section aria-labelledby="services">
-    <h2 id="services">Services</h2>
-    @if (readiness(); as r) {
-      <ul>
-        @for (d of r.dependencies; track d.name) {
-          <li>
-            <span>{{ d.name }}</span>
-            <span [class]="d.status">{{ d.status === 'up' ? 'Available' : 'Unavailable' }}</span>
-          </li>
-        }
-      </ul>
-    } @else if (readinessFailed()) {
-      <p>Service status could not be loaded.</p>
+    @if (screen(); as s) {
+      <ng-container *ngComponentOutlet="s.component; injector: s.injector" />
     } @else {
-      <p>Checking services…</p>
+      @if (needsClient()) {
+        <p class="hint">Choose a client above. Only clients this user may use are listed.</p>
+      } @else if (api.session()) {
+        <p class="hint">This user has no client workspace.</p>
+      } @else {
+        <p class="hint">
+          Choose a demo user above to begin. Each one sees only the screens for their job.
+        </p>
+      }
+      <app-services />
     }
-    <button type="button" (click)="checkServices()">Check again</button>
-  </section>
-</main>
+  </main>
+</div>

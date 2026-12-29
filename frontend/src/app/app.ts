@@ -1,73 +1,86 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { Api, Client, DemoUser, Readiness, Session } from './api';
+import { NgComponentOutlet } from '@angular/common';
+import { Component, computed, inject, Injector, signal, Type } from '@angular/core';
+import { Api } from './api';
+import { Screen } from './screen';
+import { Accounting } from './screens/accounting';
+import { Approvals } from './screens/approvals';
+import { Assignments } from './screens/assignments';
+import { ContactCard } from './screens/contact-card';
+import { Orders } from './screens/orders';
+import { Portal } from './screens/portal';
+import { Procurement } from './screens/procurement';
+import { Register } from './screens/register';
+import { Registry } from './screens/registry';
+import { Rfqs } from './screens/rfqs';
+import { Services } from './screens/services';
+import { Sync } from './screens/sync';
+
+const CLIENT = ['client_staff', 'buyer', 'po_approver', 'finance'];
+const VIEWS: { id: string; screen: Type<Screen>; label: string; roles: string[] }[] = [
+  { id: 'registry', screen: Registry, label: 'Company Registry', roles: CLIENT },
+  { id: 'register', screen: Register, label: 'Register supplier', roles: ['client_staff'] },
+  { id: 'card', screen: ContactCard, label: 'Contact Card', roles: ['client_staff', 'finance'] },
+  { id: 'assignments', screen: Assignments, label: 'Vessels', roles: ['client_staff'] },
+  { id: 'accounting', screen: Accounting, label: 'Accounting', roles: ['finance'] },
+  { id: 'procurement', screen: Procurement, label: 'Procurement', roles: CLIENT },
+  { id: 'rfqs', screen: Rfqs, label: 'RFQs and quotations', roles: ['buyer', 'po_approver'] },
+  { id: 'orders', screen: Orders, label: 'Purchase orders', roles: ['buyer', 'po_approver'] },
+  { id: 'sync', screen: Sync, label: 'Synchronisation', roles: CLIENT },
+  {
+    id: 'approvals',
+    screen: Approvals,
+    label: 'Supplier approval',
+    roles: ['jcds_verifier', 'jcds_approver'],
+  },
+  { id: 'portal', screen: Portal, label: 'Supplier Portal', roles: ['supplier'] },
+];
 
 @Component({
   selector: 'app-root',
-  styleUrl: './app.css',
+  imports: [NgComponentOutlet, Services],
   templateUrl: './app.html',
 })
 export class App {
-  private readonly api = inject(Api);
-  private pending?: Subscription;
+  protected readonly api = inject(Api);
+  private readonly injector = inject(Injector);
+  private readonly chosen = signal('');
 
-  protected readonly users = signal<DemoUser[]>([]);
-  protected readonly session = signal<Session | null>(null);
-  protected readonly client = signal<Client | null>(null);
-  protected readonly readiness = signal<Readiness | null>(null);
-  protected readonly readinessFailed = signal(false);
-  protected readonly error = signal('');
+  /** Client screens appear only when a client is active. The API enforces the same rules. */
+  protected readonly views = computed(() => {
+    const roles = this.api.roles();
+    const forClient = (v: { roles: string[] }) => v.roles.some((r) => CLIENT.includes(r));
+    return VIEWS.filter(
+      (v) => v.roles.some((r) => roles.includes(r)) && (!forClient(v) || this.api.client()),
+    );
+  });
+  protected readonly needsClient = computed(() => this.api.roles().some((r) => CLIENT.includes(r)));
+  protected readonly view = computed(() => {
+    const views = this.views();
+    return (views.find((v) => v.id === this.chosen()) ?? views[0])?.id ?? '';
+  });
+  /** A new injector rebuilds the screen, so nothing from another user or client stays behind. */
+  protected readonly screen = computed(() => {
+    this.api.session();
+    this.api.client();
+    const view = VIEWS.find((v) => v.id === this.view());
+    return (
+      view && {
+        component: view.screen,
+        injector: Injector.create({ providers: [], parent: this.injector }),
+      }
+    );
+  });
 
   constructor() {
-    this.api.demoUsers().subscribe({
-      next: (users) => this.users.set(users),
-      error: (e) => this.fail(e),
-    });
-    this.checkServices();
+    this.api.loadUsers();
+  }
+
+  protected open(id: string): void {
+    this.chosen.set(id);
   }
 
   protected signIn(userId: string): void {
-    this.reset();
-    this.session.set(null);
-    if (!userId) return;
-    this.pending = this.api.signIn(userId).subscribe({
-      next: (session) => this.session.set(session),
-      error: (e) => this.fail(e),
-    });
-  }
-
-  protected selectClient(clientId: string): void {
-    this.reset();
-    const session = this.session();
-    if (!session || !clientId) return;
-    this.pending = this.api.selectClient(session.token, clientId).subscribe({
-      next: (client) => this.client.set(client),
-      error: (e) => this.fail(e),
-    });
-  }
-
-  protected checkServices(): void {
-    this.readinessFailed.set(false);
-    this.api.readiness().subscribe({
-      next: (r) => this.readiness.set(r),
-      error: () => {
-        this.readiness.set(null);
-        this.readinessFailed.set(true);
-      },
-    });
-  }
-
-  /** Drops any slower earlier request, so one client's data never shows under another. */
-  private reset(): void {
-    this.pending?.unsubscribe();
-    this.client.set(null);
-    this.error.set('');
-  }
-
-  private fail(error: HttpErrorResponse): void {
-    this.error.set(
-      error.error?.error?.message ?? 'The API is not responding. Is it running on port 8000?',
-    );
+    this.chosen.set('');
+    this.api.signIn(userId);
   }
 }

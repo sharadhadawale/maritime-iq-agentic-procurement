@@ -30,8 +30,7 @@
       "tax_reference": "FICT-TAX-001",
       "registration_number": "FICT-REG-001",
       "certificate_expiry": "2031-06-30",
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": null
     },
     {
@@ -42,8 +41,7 @@
       "tax_reference": "FICT-TAX-002",
       "registration_number": "FICT-REG-002",
       "certificate_expiry": "2030-11-30",
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": null
     },
     {
@@ -54,8 +52,7 @@
       "tax_reference": "FICT-TAX-003",
       "registration_number": "FICT-REG-003",
       "certificate_expiry": "2031-03-31",
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": null
     },
     {
@@ -66,8 +63,7 @@
       "tax_reference": "FICT-TAX-004",
       "registration_number": "FICT-REG-004",
       "certificate_expiry": "2025-09-30",
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": null
     },
     {
@@ -78,8 +74,7 @@
       "tax_reference": "FICT-TAX-005",
       "registration_number": "FICT-REG-005",
       "certificate_expiry": "2030-01-31",
-      "approval_status": "APPROVED",
-      "blacklisted": true,
+      "status": "BLACKLISTED",
       "possible_duplicate_of": null,
       "blacklisted_on": "2025-03-01"
     },
@@ -91,8 +86,7 @@
       "tax_reference": "FICT-TAX-006",
       "registration_number": "FICT-REG-006",
       "certificate_expiry": "2031-06-30",
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": "SUP-001"
     },
     {
@@ -103,8 +97,7 @@
       "tax_reference": null,
       "registration_number": "FICT-REG-007",
       "certificate_expiry": "2030-08-31",
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": null
     },
     {
@@ -115,8 +108,7 @@
       "tax_reference": "FICT-TAX-008",
       "registration_number": "FICT-REG-008",
       "certificate_expiry": "2030-12-31",
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": null
     },
     {
@@ -127,8 +119,7 @@
       "tax_reference": "FICT-TAX-009",
       "registration_number": "FICT-REG-009",
       "certificate_expiry": "2031-01-31",
-      "approval_status": "PENDING",
-      "blacklisted": false,
+      "status": "PENDING_VERIFICATION",
       "possible_duplicate_of": null
     },
     {
@@ -139,8 +130,7 @@
       "tax_reference": "FICT-TAX-010",
       "registration_number": "FICT-REG-010",
       "certificate_expiry": null,
-      "approval_status": "APPROVED",
-      "blacklisted": false,
+      "status": "APPROVED",
       "possible_duplicate_of": null
     }
   ],
@@ -456,7 +446,7 @@
       "client_id": "bluewake",
       "supplier_id": "SUP-009",
       "legal_name": "Silver Keel Paints",
-      "status": "PENDING_VERIFICATION"
+      "status": "SUBMITTED"
     }
   ],
   "purchase_transactions": [

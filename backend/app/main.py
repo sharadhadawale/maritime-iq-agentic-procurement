@@ -1,14 +1,26 @@
 """API entry point: uvicorn --factory app.main:create_app"""
 
+import logging
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Response
 from pydantic import BaseModel
+from pymongo.errors import PyMongoError
 
+from app import (
+    accounting,
+    contact_cards,
+    portal,
+    procurement,
+    registration,
+    suppliers,
+    synchronisation,
+    vessels,
+)
 from app.config import Settings, get_settings
 from app.databases import Databases
-from app.demo_data import CLIENTS, USERS
+from app.demo_data import CLIENTS, USERS, DemoUser
 from app.errors import AppError, install_error_handlers
 from app.health import Readiness, check_readiness, default_checks
 from app.model_gateway import build_model_provider
@@ -23,8 +35,9 @@ from app.security import (
     current_tenant,
     issue_token,
 )
-from app.suppliers import router as supplier_router
 from app.tenancy import TenantContext
+
+logger = logging.getLogger(__name__)
 
 
 class Client(BaseModel):
@@ -62,7 +75,7 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
         yield
         await databases.close()
 
-    app = FastAPI(title="Maritime Agentic ERP", version="3.3.0", lifespan=lifespan)
+    app = FastAPI(title="Maritime Agentic ERP", version="3.3.1", lifespan=lifespan)
     app.state.databases = databases
     app.state.settings = settings
     app.state.model_provider = build_model_provider(settings)
@@ -95,15 +108,36 @@ def create_app(settings: Settings | None = None, checks: dict | None = None) -> 
 
         @app.get("/api/v1/demo/users", tags=["demo"])
         async def demo_users() -> list[DemoUserOut]:
-            return [DemoUserOut(user_id=k, name=u.name) for k, u in USERS.items()]
+            users = [DemoUserOut(user_id=k, name=u.name) for k, u in USERS.items()]
+            try:
+                # Suppliers approved in this demo get a portal user each.
+                async for u in databases.jcds.portal_users.find().sort("_id", 1):
+                    users.append(DemoUserOut(user_id=u["_id"], name=u["name"]))
+            except PyMongoError:
+                logger.warning("portal users are not available")
+            return users
 
         @app.post("/api/v1/demo/token", tags=["demo"])
         async def demo_token(login: DemoLogin) -> Token:
             """Passwordless sign-in for fictional users. Never exists in production."""
             user = USERS.get(login.user_id)
+            if user is None and login.user_id.startswith("portal."):
+                found = await databases.jcds.portal_users.find_one({"_id": login.user_id})
+                if found:
+                    user = DemoUser(found["name"], ("supplier",), (), found["supplier_id"])
             if user is None:
                 raise AppError(404, "unknown_demo_user", "That demo user does not exist.")
             return Token(access_token=issue_token(settings, login.user_id, user))
 
-    app.include_router(supplier_router)
+    for module in (
+        registration,
+        suppliers,
+        contact_cards,
+        vessels,
+        accounting,
+        procurement,
+        portal,
+        synchronisation,
+    ):
+        app.include_router(module.router)
     return app

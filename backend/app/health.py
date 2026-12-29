@@ -36,7 +36,7 @@ def default_checks(settings: Settings, databases: Databases) -> dict[str, tuple[
         await (await connect(settings)).close()
 
     def registry(tenant: TenantContext) -> Check:
-        return lambda: databases.registry(tenant).supplier_links.find_one({}, {"_id": 1})
+        return lambda: databases.registry(tenant).suppliers.find_one({}, {"_id": 1})
 
     def sql(tenant: TenantContext) -> Check:
         return lambda: databases.sql(tenant, "SELECT 1 AS ok")

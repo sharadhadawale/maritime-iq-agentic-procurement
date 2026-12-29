@@ -1,7 +1,7 @@
 import hashlib
 import json
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 
 import pymupdf
 import pytest
@@ -15,6 +15,11 @@ DOCUMENTS = build_documents()
 SUPPLIERS = {s["supplier_id"]: s for s in DATA["suppliers"]}
 CARDS = {(c["client_id"], c["supplier_id"]): c for c in DATA["contact_cards"]}
 TODAY = date(2026, 12, 29)
+
+
+def finance_verified(client_id: str, supplier_id: str) -> bool:
+    card = CARDS.get((client_id, supplier_id))
+    return bool(card) and card["finance"]["status"] == "VERIFIED"
 
 
 def test_dataset_has_the_required_size():
@@ -63,14 +68,15 @@ def test_scanned_documents_have_no_text_and_the_others_do():
     ],
 )
 def test_eligibility(client_id, supplier_id, reasons):
-    result = assess(SUPPLIERS[supplier_id], CARDS.get((client_id, supplier_id)), TODAY)
+    result = assess(SUPPLIERS[supplier_id], finance_verified(client_id, supplier_id), TODAY)
     assert result.reasons == reasons
     assert result.eligible is (not reasons)
 
 
 def test_certificate_is_valid_on_its_last_day():
     supplier = SUPPLIERS["SUP-001"] | {"certificate_expiry": str(TODAY)}
-    assert assess(supplier, CARDS["northstar", "SUP-001"], TODAY).eligible
+    assert assess(supplier, True, TODAY).eligible
+    assert not assess(supplier, True, TODAY + timedelta(days=1)).eligible
 
 
 def test_transactions_respect_vessel_assignments_and_history():

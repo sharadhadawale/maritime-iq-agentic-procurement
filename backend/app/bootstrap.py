@@ -5,18 +5,22 @@ data. Safe to run again. Only this job holds administrator credentials.
 """
 
 import re
+import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pymongo import MongoClient, ReplaceOne
 from pymongo.errors import OperationFailure
 
 from app.config import AdminSettings
-from app.databases import JCDS_DATABASE, JCDS_USER, sql_connect
-from app.demo_data import CLIENTS
+from app.databases import JCDS_DATABASE, JCDS_USER, sql_connect, tenant_sql_connect
+from app.demo_data import BANKS, CLIENTS
+from app.registration import PROFILE_FIELDS, reference_key
 from app.seed import build_dataset
 from app.tenancy import TenantContext
 
-SCHEMA = Path(__file__).parent / "sql" / "001_foundation.sql"
+SCRIPTS = sorted((Path(__file__).parent / "sql").glob("*.sql"))
+SEED_VERSION = 2
 _SAFE_PASSWORD = re.compile(r"[A-Za-z0-9]{16,128}")
 USER_NOT_FOUND = 11
 
@@ -34,7 +38,9 @@ def set_up_mongo(settings: AdminSettings) -> MongoClient:
     for tenant in map(TenantContext, CLIENTS):
         password = settings.registry_password(tenant.client_id)
         accounts.append((tenant.registry_database, tenant.registry_user, password))
+    prefix = settings.database_prefix
     for database, user, password in accounts:
+        database = prefix + database
         # The account lives in its own database and can reach no other.
         account = {"pwd": password, "roles": [{"role": "readWrite", "db": database}]}
         try:
@@ -43,9 +49,23 @@ def set_up_mongo(settings: AdminSettings) -> MongoClient:
             if exc.code != USER_NOT_FOUND:
                 raise
             client[database].command("createUser", user, **account)
-    client.jcds.portal_transactions.create_index([("supplier_id", 1), ("client_id", 1)])
-    client.jcds.registration_requests.create_index("client_id")
-    client.jcds.supplier_subscriptions.create_index("supplier_id")
+    jcds = client[prefix + JCDS_DATABASE]
+    owner = [("supplier_id", 1), ("client_id", 1)]
+    for name in ("portal_transactions", "portal_rfqs", "portal_orders"):
+        jcds[name].create_index(owner)
+    jcds.registration_requests.create_index("client_id")
+    jcds.supplier_subscriptions.create_index("supplier_id")
+    # Two suppliers can never share a tax or registration number.
+    for key in ("tax_key", "registration_key"):
+        jcds.suppliers.create_index(
+            key, unique=True, partialFilterExpression={key: {"$type": "string"}}
+        )
+    databases = [jcds, *(client[prefix + TenantContext(c).registry_database] for c in CLIENTS)]
+    for database in databases:
+        database.outbox.create_index([("status", 1), ("occurred_at", 1)])
+    for registry in databases[1:]:
+        registry.contact_card_history.create_index([("supplier_id", 1), ("version", -1)])
+        registry.vessel_deliveries.create_index([("status", 1), ("next_attempt_at", 1)])
     return client
 
 
@@ -54,7 +74,8 @@ def set_up_sql(settings: AdminSettings, tenant: TenantContext) -> None:
 
     Names come from TenantContext, which allows lower-case letters and digits only.
     """
-    database, user = tenant.sql_database, tenant.sql_user
+    prefix = settings.database_prefix
+    database, user = prefix + tenant.sql_database, prefix + tenant.sql_user
     password = settings.sql_password(tenant.client_id)
     if not _SAFE_PASSWORD.fullmatch(password):
         raise ValueError("SQL passwords must be 16 to 128 letters and digits")
@@ -74,12 +95,23 @@ def set_up_sql(settings: AdminSettings, tenant: TenantContext) -> None:
     connection = sql_connect(settings, database, "sa", admin, autocommit=True, timeout=15)
     try:
         cursor = connection.cursor()
-        for batch in re.split(r"(?m)^GO\s*$", SCHEMA.read_text(encoding="utf-8")):
-            if batch.strip():
-                cursor.execute(batch)
+        for script in SCRIPTS:
+            for batch in re.split(r"(?m)^GO\s*$", script.read_text(encoding="utf-8")):
+                if batch.strip():
+                    cursor.execute(batch)
+        for bank in BANKS:
+            cursor.execute(
+                "IF NOT EXISTS (SELECT 1 FROM accounting.bank_master WHERE bank_code = ?) "
+                "INSERT INTO accounting.bank_master VALUES (?, ?, ?)",
+                (bank["bank_code"], *bank.values()),
+            )
         cursor.execute(
             f"IF USER_ID('{user}') IS NULL CREATE USER [{user}] FOR LOGIN [{user}]; "
-            f"GRANT SELECT, INSERT, UPDATE ON SCHEMA::procurement TO [{user}]"
+            f"GRANT SELECT, INSERT, UPDATE ON SCHEMA::procurement TO [{user}]; "
+            f"GRANT SELECT, INSERT, UPDATE ON SCHEMA::accounting TO [{user}]; "
+            f"DENY UPDATE ON procurement.audit_log TO [{user}]; "
+            f"DENY UPDATE ON accounting.audit_log TO [{user}]; "
+            f"DENY INSERT, UPDATE ON accounting.bank_master TO [{user}]"
         )
     finally:
         connection.close()
@@ -93,10 +125,43 @@ def _replace(collection, records: list[dict], key: str) -> None:
     collection.bulk_write(operations)
 
 
-def load_mongo(client: MongoClient, data: dict[str, list[dict]]) -> None:
-    jcds = client[JCDS_DATABASE]
-    _replace(jcds.suppliers, data["suppliers"], "supplier_id")
-    _replace(jcds.registration_requests, data["registration_requests"], "request_id")
+def load_mongo(client: MongoClient, prefix: str, data: dict[str, list[dict]]) -> bool:
+    """Loads the starting records once. Later runs keep whatever users have changed."""
+    jcds = client[prefix + JCDS_DATABASE]
+    marker = jcds.meta.find_one({"_id": "seed"})
+    if marker and marker["version"] >= SEED_VERSION:
+        return False
+    at = datetime.now(UTC)
+    suppliers = [
+        s
+        | {
+            "tax_key": reference_key(s["tax_reference"]),
+            "registration_key": reference_key(s["registration_number"]),
+            "profile_version": 1,
+        }
+        for s in data["suppliers"]
+    ]
+    _replace(jcds.suppliers, suppliers, "supplier_id")
+    jcds.counters.replace_one({"_id": "supplier"}, {"value": len(suppliers)}, upsert=True)
+    details = {s["supplier_id"]: {k: s[k] for k in PROFILE_FIELDS} for s in suppliers}
+    requests = [
+        r
+        | {
+            "type": "NEW",
+            "details": details[r["supplier_id"]],
+            "matched_supplier_id": None,
+            "similar_suppliers": [],
+            "version": 1,
+            "client_version": 1,
+            "jcds_version": 1,
+            "created_by": "seed",
+            "created_at": at,
+            "updated_at": at,
+            "history": [{"status": r["status"], "at": at, "by": "seed", "note": None}],
+        }
+        for r in data["registration_requests"]
+    ]
+    _replace(jcds.registration_requests, requests, "request_id")
     subscriptions = [
         {
             "id": f"{link['client_id']}:{link['supplier_id']}",
@@ -107,7 +172,7 @@ def load_mongo(client: MongoClient, data: dict[str, list[dict]]) -> None:
     ]
     _replace(jcds.supplier_subscriptions, subscriptions, "id")
     # The portal copy leaves out the price and the vessel: suppliers see what they need.
-    portal = [
+    history = [
         {
             "transaction_id": t["transaction_id"],
             "client_id": t["client_id"],
@@ -119,20 +184,72 @@ def load_mongo(client: MongoClient, data: dict[str, list[dict]]) -> None:
         }
         for t in data["purchase_transactions"]
     ]
-    _replace(jcds.portal_transactions, portal, "transaction_id")
+    _replace(jcds.portal_transactions, history, "transaction_id")
+
+    private = {"tax_key", "registration_key"}
+    profiles = {
+        s["supplier_id"]: {k: v for k, v in s.items() if k not in private} for s in suppliers
+    }
     for tenant in map(TenantContext, CLIENTS):
-        registry = client[tenant.registry_database]
-        for name, key in (
-            ("supplier_links", "supplier_id"),
-            ("contact_cards", "supplier_id"),
-            ("vessels", "vessel_id"),
-        ):
-            own = [
+        registry = client[prefix + tenant.registry_database]
+
+        def own(records: list[dict], client_id: str = tenant.client_id) -> list[dict]:
+            return [
                 {k: v for k, v in r.items() if k != "client_id"}
-                for r in data[name]
-                if r["client_id"] == tenant.client_id
+                for r in records
+                if r["client_id"] == client_id
             ]
-            _replace(registry[name], own, key)
+
+        links = own(data["supplier_links"])
+        assigned = {link["supplier_id"]: link["vessel_ids"] for link in links}
+        _replace(registry.suppliers, [profiles[s] for s in assigned], "supplier_id")
+        _replace(
+            registry.vessels, [v | {"online": True} for v in own(data["vessels"])], "vessel_id"
+        )
+        _replace(registry.registration_requests, own(requests), "request_id")
+        cards = [
+            {
+                "supplier_id": c["supplier_id"],
+                "contact": {"name": c["contact_name"], "email": c["email"], "phone": ""},
+                "vessel_ids": assigned[c["supplier_id"]],
+                "finance": {
+                    "bank_code": BANKS[0]["bank_code"],
+                    "account_reference": c["finance"]["bank_reference"],
+                    "currency": "USD",
+                    "entered_by": "seed.maker",
+                    "entry": 1,
+                },
+                "version": 1,
+                "updated_by": "seed",
+                "updated_at": at,
+            }
+            for c in own(data["contact_cards"])
+        ]
+        _replace(registry.contact_cards, cards, "supplier_id")
+        snapshots = [c | {"id": f"{c['supplier_id']}:1"} for c in cards]
+        _replace(registry.contact_card_history, snapshots, "id")
+        registry.supplier_links.drop()  # P0 only; its contents moved to the two above.
+        # The worker builds the SQL Server and vessel records through the normal route.
+        events = [
+            {
+                "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{tenant.client_id}:{c['supplier_id']}")),
+                "event_type": "contact_card.saved",
+                "client_id": tenant.client_id,
+                "aggregate_id": c["supplier_id"],
+                "aggregate_version": 1,
+                "correlation_id": "seed",
+                "occurred_at": at,
+                "status": "PENDING",
+                "status_at": at,
+                "attempts": 0,
+                "replays": 0,
+                "error": None,
+            }
+            for c in cards
+        ]
+        _replace(registry.outbox, events, "id")
+    jcds.meta.replace_one({"_id": "seed"}, {"version": SEED_VERSION}, upsert=True)
+    return True
 
 
 def load_sql(settings: AdminSettings, tenant: TenantContext, data: dict[str, list[dict]]) -> None:
@@ -142,13 +259,7 @@ def load_sql(settings: AdminSettings, tenant: TenantContext, data: dict[str, lis
         return [r for r in data[name] if r["client_id"] == tenant.client_id]
 
     names = {s["supplier_id"]: s["legal_name"] for s in data["suppliers"]}
-    connection = sql_connect(
-        settings,
-        tenant.sql_database,
-        tenant.sql_user,
-        settings.sql_password(tenant.client_id),
-        timeout=15,
-    )
+    connection = tenant_sql_connect(settings, tenant, 15)
     try:
         cursor = connection.cursor()
         for v in own("vessels"):
@@ -193,13 +304,44 @@ def load_sql(settings: AdminSettings, tenant: TenantContext, data: dict[str, lis
                     t["transaction_id"],
                 ),
             )
+        for card in own("contact_cards"):
+            _load_account(cursor, card)
         connection.commit()
     finally:
         connection.close()
 
 
-def main() -> None:
-    settings = AdminSettings()
+def _load_account(cursor, card: dict) -> None:
+    """Gives each supplier the bank account it already had when P1 began."""
+    reference = card["finance"]["bank_reference"]
+    verified = card["finance"]["status"] == "VERIFIED"
+    cursor.execute(
+        "INSERT INTO accounting.bank_account (supplier_key, bank_code, account_reference, "
+        "currency, status, entered_by, decided_by, decided_at) "
+        "SELECT m.supplier_key, ?, ?, 'USD', ?, 'seed.maker', ?, SYSUTCDATETIME() "
+        "FROM procurement.supplier_master m WHERE m.jcds_supplier_id = ? AND NOT EXISTS "
+        "(SELECT 1 FROM accounting.bank_account a WHERE a.supplier_key = m.supplier_key)",
+        (
+            BANKS[0]["bank_code"],
+            reference,
+            "VERIFIED" if verified else "PENDING",
+            "seed.checker" if verified else None,
+            card["supplier_id"],
+        ),
+    )
+    cursor.execute(
+        "INSERT INTO accounting.supplier_payment_account (supplier_key, account_id, approved_by) "
+        "SELECT a.supplier_key, a.account_id, 'seed.checker' FROM accounting.bank_account a "
+        "JOIN procurement.supplier_master m ON m.supplier_key = a.supplier_key "
+        "WHERE m.jcds_supplier_id = ? AND a.account_reference = ? AND a.status = 'VERIFIED' "
+        "AND NOT EXISTS (SELECT 1 FROM accounting.supplier_payment_account p "
+        "WHERE p.supplier_key = a.supplier_key)",
+        (card["supplier_id"], reference),
+    )
+
+
+def main(settings: AdminSettings | None = None) -> None:
+    settings = settings or AdminSettings()
     mongo = set_up_mongo(settings)
     tenants = [TenantContext(c) for c in CLIENTS]
     for tenant in tenants:
@@ -207,10 +349,13 @@ def main() -> None:
     print(f"Created JCDS and {len(tenants)} isolated clients.")
     if settings.environment in ("local", "test"):
         data = build_dataset()
-        load_mongo(mongo, data)
         for tenant in tenants:
             load_sql(settings, tenant, data)
-        print("Loaded fictional data:", {k: len(v) for k, v in data.items()})
+        # Last, because it releases the events that the worker acts on.
+        if load_mongo(mongo, settings.database_prefix, data):
+            print("Loaded fictional data:", {k: len(v) for k, v in data.items()})
+        else:
+            print("Fictional data is already there; nothing was overwritten.")
     mongo.close()
 
 

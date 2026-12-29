@@ -6,7 +6,7 @@ name: maritime-erp
 
 x-backend: &backend
   build: ./backend
-  image: maritime-erp-backend:3.3.0
+  image: maritime-erp-backend:3.3.1
   init: true
   mem_limit: 512m
   networks: [erp]
@@ -33,13 +33,15 @@ services:
     image: mongo:8.0
     # A replica set is needed for transactions. With accounts switched on it also
     # needs a key file, which is written here from the environment.
+    # MongoDB logs the whole document of a slow write, which could include bank
+    # references. The slow limit is above any transaction's, so nothing is logged.
     entrypoint:
       - bash
       - -c
       - |
         printf '%s' "$$MONGO_KEYFILE_SECRET" > /tmp/keyfile
         chmod 400 /tmp/keyfile && chown mongodb:mongodb /tmp/keyfile
-        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/keyfile --bind_ip_all
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/keyfile --bind_ip_all --slowms 600000
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Run scripts/setup.ps1 first}
@@ -135,6 +137,22 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  # The web app at http://localhost:4200. It passes /api and /health to the API.
+  web:
+    build: ./frontend
+    image: maritime-erp-web:3.3.1
+    ports: ["127.0.0.1:4200:8080"]
+    networks: [erp]
+    mem_limit: 128m
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
   # Not needed until P3: docker compose --profile ai up -d
   postgres:

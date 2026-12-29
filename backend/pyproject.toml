@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maritime-erp-backend"
-version = "3.3.0"
+version = "3.3.1"
 description = "Maritime Agentic ERP - backend services"
 requires-python = ">=3.13"
 dependencies = [
@@ -17,6 +17,7 @@ dependencies = [
   "opentelemetry-sdk==1.46.2",
   "aio-pika==10.2.8",
   "mssql-python==1.20.0",
+  "rapidfuzz==4.0.1",
 ]
 
 [project.optional-dependencies]
@@ -45,4 +46,4 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Header"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/bootstrap.py" = ["S608"]
-"tests/*" = ["S101", "S105", "S106"]
+"tests/*" = ["S101", "S105", "S106", "S608"]

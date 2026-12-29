@@ -1,19 +1,18 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 634' width='1120' height='634' role='img' aria-labelledby='t d'>
-<title id='t'>Low-level design: P0 modules</title><desc id='d'>What exists today in backend/app and how a request or event moves through it.</desc>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 756' width='1120' height='756' role='img' aria-labelledby='t d'>
+<title id='t'>Low-level design: P1 modules</title><desc id='d'>What exists today in backend/app and how a request or event moves through it.</desc>
 <defs><marker id='a' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0 8 4 0 8z' fill='#44525f'/></marker></defs>
-<rect width='1120' height='634' fill='#fff'/>
-<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>Low-level design: P0 modules</text>
+<rect width='1120' height='756' fill='#fff'/>
+<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>Low-level design: P1 modules</text>
 <text x='40' y='58' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4c6272'>What exists today in backend/app and how a request or event moves through it.</text>
 <rect x='24' y='82' width='1072' height='362' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='99' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>API process</text>
-<rect x='24' y='448' width='1072' height='118' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='465' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Worker process</text>
+<rect x='24' y='448' width='1072' height='240' rx='8' fill='#fafbfc' stroke='#b9c5ce'/><text x='34' y='465' font-family='Segoe UI, Arial, sans-serif' font-size='12' font-weight='600' fill='#4c6272'>Worker process</text>
 <path d='M240 149.0 H320' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <path d='M520 149.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
-<path d='M420.0 188 V232' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
-<path d='M700.0 188 V232' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <path d='M800 149.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
-<path d='M980.0 188 V232' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M800 271.0 H880' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <path d='M240 515.0 H320' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
-<path d='M520 515.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M140.0 598 V554' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
+<path d='M420.0 554 V598' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <rect x='40' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='140.0' y='146.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>main.py</text>
 <text x='140.0' y='163.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Routes and start-up</text>
@@ -21,8 +20,9 @@
 <text x='140.0' y='268.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>observability.py</text>
 <text x='140.0' y='285.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>JSON logs, spans, IDs</text>
 <rect x='40' y='354' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='140.0' y='390.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>errors.py</text>
-<text x='140.0' y='407.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>One error format</text>
+<text x='140.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>health.py, errors.py</text>
+<text x='140.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Real sign-in checks,</text>
+<text x='140.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>one error format</text>
 <rect x='320' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='420.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>security.py</text>
 <text x='420.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Token, role, client</text>
@@ -32,33 +32,51 @@
 <text x='420.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Database names, users,</text>
 <text x='420.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>cache keys</text>
 <rect x='320' y='354' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='420.0' y='390.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>health.py</text>
-<text x='420.0' y='407.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Real sign-in checks</text>
+<text x='420.0' y='390.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>eligibility.py</text>
+<text x='420.0' y='407.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>State machine and rules</text>
 <rect x='600' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='700.0' y='146.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>suppliers.py</text>
-<text x='700.0' y='163.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Tenant-scoped reads</text>
+<text x='700.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>registration.py</text>
+<text x='700.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>contact_cards.py</text>
+<text x='700.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Approval and card</text>
 <rect x='600' y='232' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='700.0' y='268.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>eligibility.py</text>
-<text x='700.0' y='285.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Rules, no model</text>
-<rect x='880' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='980.0' y='146.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>databases.py</text>
-<text x='980.0' y='163.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>One account per database</text>
+<text x='700.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>procurement.py</text>
+<text x='700.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>accounting.py</text>
+<text x='700.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>RFQ, order, bank checks</text>
+<rect x='600' y='354' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>portal.py</text>
+<text x='700.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Supplier side, using</text>
+<text x='700.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>JCDS copies only</text>
+<rect x='880' y='110' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
+<text x='980.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>MongoDB</text>
+<text x='980.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Change + outbox event</text>
+<text x='980.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>in one transaction</text>
 <rect x='880' y='232' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
-<text x='980.0' y='276.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>MongoDB</text>
-<rect x='880' y='354' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
-<text x='980.0' y='398.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>SQL Server</text>
+<text x='980.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>SQL Server</text>
+<text x='980.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Change + outbox event</text>
+<text x='980.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>in one transaction</text>
+<rect x='880' y='354' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='980.0' y='382.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>synchronisation.py</text>
+<text x='980.0' y='399.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Status, replay,</text>
+<text x='980.0' y='414.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>reconciliation</text>
 <rect x='40' y='476' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='140.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>messaging.py</text>
-<text x='140.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Queues and envelope</text>
+<text x='140.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>worker.py</text>
+<text x='140.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Publish, retry, dead-letter</text>
+<rect x='40' y='598' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='140.0' y='634.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>messaging.py</text>
+<text x='140.0' y='651.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Queues and envelope</text>
 <rect x='320' y='476' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='420.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>worker.py</text>
-<text x='420.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Retry and dead-letter</text>
-<rect x='600' y='476' width='200' height='78' rx='6' fill='#e4f3ea' stroke='#26734d' stroke-width='1.5' stroke-dasharray=''/>
-<text x='700.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>processed_events</text>
-<text x='700.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Each event counts once</text>
-<rect x='880' y='476' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
-<text x='980.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>bootstrap.py, seed.py</text>
-<text x='980.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Separate one-off job</text>
-<rect x='40' y='592' width='18' height='14' rx='3' fill='#e3effa' stroke='#1f5f99' stroke-dasharray=''/><text x='65' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Deterministic ERP core</text>
-<rect x='285' y='592' width='18' height='14' rx='3' fill='#e4f3ea' stroke='#26734d' stroke-dasharray=''/><text x='310' y='604' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Data store</text>
+<text x='420.0' y='512.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>projections.py</text>
+<text x='420.0' y='529.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>SQL records and receipts</text>
+<rect x='320' y='598' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='420.0' y='634.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>vessels.py</text>
+<text x='420.0' y='651.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Simulated vessel link</text>
+<rect x='600' y='476' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='700.0' y='504.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>portal.py</text>
+<text x='700.0' y='521.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>RFQs and orders out,</text>
+<text x='700.0' y='536.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>quotes and replies in</text>
+<rect x='880' y='598' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
+<text x='980.0' y='634.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>bootstrap.py, seed.py</text>
+<text x='980.0' y='651.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Separate one-off job</text>
+<rect x='40' y='714' width='18' height='14' rx='3' fill='#e3effa' stroke='#1f5f99' stroke-dasharray=''/><text x='65' y='726' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Deterministic ERP core</text>
+<rect x='285' y='714' width='18' height='14' rx='3' fill='#e4f3ea' stroke='#26734d' stroke-dasharray=''/><text x='310' y='726' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Data store</text>
 </svg>

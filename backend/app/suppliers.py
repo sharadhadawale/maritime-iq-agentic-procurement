@@ -1,46 +1,34 @@
-"""Read-only, tenant-scoped views of the seeded data."""
+"""Read-only, tenant-scoped views of suppliers and purchase history."""
 
-import re
-from datetime import UTC, date, datetime
+from datetime import date
 from decimal import Decimal
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from app.accounting import finance_verified
 from app.databases import Databases
-from app.demo_data import CLIENTS
-from app.eligibility import Eligibility, assess
+from app.demo_data import CLIENT_ROLES, JCDS_ROLES
+from app.dependencies import Db, Limit, SupplierId, Tenant
+from app.eligibility import Eligibility, State, assess, supplier_state, today
 from app.errors import AppError
-from app.security import current_supplier, current_tenant, require_role
+from app.security import require_role
 from app.tenancy import TenantContext
 
 router = APIRouter(prefix="/api/v1")
-SUPPLIER_ID = re.compile(r"SUP-\d{3}")
-
-
-def databases(request: Request) -> Databases:
-    return request.app.state.databases
-
-
-Db = Annotated[Databases, Depends(databases)]
-Tenant = Annotated[TenantContext, Depends(current_tenant)]
-SupplierId = Annotated[str, Path(pattern=f"^{SUPPLIER_ID.pattern}$")]
-Limit = Annotated[int, Query(ge=1, le=100)]
+readers = [Depends(require_role(*CLIENT_ROLES, *JCDS_ROLES))]
 
 
 class SupplierView(BaseModel):
     supplier_id: str
     legal_name: str
     country: str | None
+    category: str
+    certificate_expiry: date | None
+    state: State
+    has_contact_card: bool
     vessel_ids: list[str]
     eligibility: Eligibility
-
-
-class RegistrationRequest(BaseModel):
-    request_id: str
-    legal_name: str
-    status: str
 
 
 class PurchaseTransaction(BaseModel):
@@ -54,48 +42,34 @@ class PurchaseTransaction(BaseModel):
     currency: str
 
 
-class PortalTransaction(BaseModel):
-    transaction_id: str
-    client_id: str
-    kind: str
-    issued_on: date
-    item: str
-    quantity: int
-
-
 async def _supplier_views(db: Databases, tenant: TenantContext, only: str | None = None):
     registry = db.registry(tenant)
-    link_filter = {"_id": only} if only else {}
-    links = {d["_id"]: d async for d in registry.supplier_links.find(link_filter)}
-    ids = {"_id": {"$in": list(links)}}
+    own = [s["_id"] async for s in registry.suppliers.find({"_id": only} if only else {})]
+    ids = {"_id": {"$in": own}}
     cards = {d["_id"]: d async for d in registry.contact_cards.find(ids)}
-    today = datetime.now(UTC).date()
+    verified = await finance_verified(db, tenant)
     return [
         SupplierView(
             supplier_id=s["_id"],
             legal_name=s["legal_name"],
             country=s["country"],
-            vessel_ids=links[s["_id"]]["vessel_ids"],
-            eligibility=assess(s, cards.get(s["_id"]), today),
+            category=s["category"],
+            certificate_expiry=s["certificate_expiry"],
+            state=supplier_state(s, today()),
+            has_contact_card=s["_id"] in cards,
+            vessel_ids=cards.get(s["_id"], {}).get("vessel_ids", []),
+            eligibility=assess(s, s["_id"] in verified, today()),
         )
         async for s in db.jcds.suppliers.find(ids).sort("_id", 1)
     ]
 
 
-@router.get(
-    "/suppliers",
-    tags=["registry"],
-    dependencies=[Depends(require_role("client_staff", "jcds_verifier"))],
-)
+@router.get("/suppliers", tags=["registry"], dependencies=readers)
 async def list_suppliers(tenant: Tenant, db: Db) -> list[SupplierView]:
     return await _supplier_views(db, tenant)
 
 
-@router.get(
-    "/suppliers/{supplier_id}",
-    tags=["registry"],
-    dependencies=[Depends(require_role("client_staff", "jcds_verifier"))],
-)
+@router.get("/suppliers/{supplier_id}", tags=["registry"], dependencies=readers)
 async def get_supplier(supplier_id: SupplierId, tenant: Tenant, db: Db) -> SupplierView:
     found = await _supplier_views(db, tenant, supplier_id)
     if not found:
@@ -105,22 +79,9 @@ async def get_supplier(supplier_id: SupplierId, tenant: Tenant, db: Db) -> Suppl
 
 
 @router.get(
-    "/registration-requests",
-    tags=["jcds"],
-    dependencies=[Depends(require_role("client_staff", "jcds_verifier"))],
-)
-async def list_registration_requests(tenant: Tenant, db: Db) -> list[RegistrationRequest]:
-    cursor = db.jcds.registration_requests.find({"client_id": tenant.client_id}).sort("_id", 1)
-    return [
-        RegistrationRequest(request_id=r["_id"], legal_name=r["legal_name"], status=r["status"])
-        async for r in cursor
-    ]
-
-
-@router.get(
     "/purchase-transactions",
     tags=["procurement"],
-    dependencies=[Depends(require_role("client_staff"))],
+    dependencies=[Depends(require_role(*CLIENT_ROLES))],
 )
 async def list_purchase_transactions(
     tenant: Tenant, db: Db, limit: Limit = 20
@@ -135,27 +96,3 @@ async def list_purchase_transactions(
         (limit,),
     )
     return [PurchaseTransaction(**row) for row in rows]
-
-
-@router.get("/portal/transactions", tags=["portal"])
-async def list_portal_transactions(
-    supplier_id: Annotated[str, Depends(current_supplier)],
-    db: Db,
-    client_id: Annotated[str | None, Query(max_length=31)] = None,
-    limit: Limit = 20,
-) -> list[PortalTransaction]:
-    """A supplier sees its own transactions, only for clients it is subscribed to."""
-    subscriptions = db.jcds.supplier_subscriptions.find({"supplier_id": supplier_id})
-    allowed = {s["client_id"] async for s in subscriptions} & set(CLIENTS)
-    if client_id is not None:
-        if client_id not in allowed:
-            raise AppError(403, "client_not_authorized", "You do not have access to this client.")
-        allowed = {client_id}
-    cursor = (
-        db.jcds.portal_transactions.find(
-            {"supplier_id": supplier_id, "client_id": {"$in": sorted(allowed)}}
-        )
-        .sort([("issued_on", -1), ("_id", 1)])
-        .limit(limit)
-    )
-    return [PortalTransaction(transaction_id=d.pop("_id"), **d) async for d in cursor]

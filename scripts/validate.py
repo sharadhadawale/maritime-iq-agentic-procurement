@@ -23,7 +23,8 @@ from app.demo_data import CLIENTS  # noqa: E402
 from app.messaging import Event, Topology, connect, publish  # noqa: E402
 from app.tenancy import TenantContext  # noqa: E402
 
-LONG_RUNNING = {"mongodb", "sqlserver", "rabbitmq", "api", "worker"}
+LONG_RUNNING = {"mongodb", "sqlserver", "rabbitmq", "api", "worker", "web"}
+WEB = "http://127.0.0.1:4200"
 results: list[bool] = []
 
 
@@ -55,6 +56,40 @@ def down() -> set[str] | None:
     except OSError:
         return None
     return {d["name"] for d in body["dependencies"] if d["status"] == "down"}
+
+
+def call(method: str, path: str, user: str, body: dict | None = None):
+    """Goes through the web container, so its forwarding is checked as well."""
+
+    def send(method, path, headers, body):
+        data = json.dumps(body).encode() if body is not None else None
+        headers |= {"Content-Type": "application/json"}
+        request = urllib.request.Request(f"{WEB}/api/v1{path}", data, headers, method=method)
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.load(response)
+
+    token = send("POST", "/demo/token", {}, {"user_id": user})["access_token"]
+    headers = {"Authorization": f"Bearer {token}", "X-Client-ID": "northstar"}
+    return send(method, path, headers, body)
+
+
+def web_app_loads() -> bool:
+    with urllib.request.urlopen(WEB, timeout=5) as response:
+        return "<app-root>" in response.read().decode()
+
+
+def save_card() -> int:
+    """Saves SUP-001's Contact Card again, unchanged. Returns its new version."""
+    path = "/suppliers/SUP-001/contact-card"
+    card = call("GET", path, "nina.northstar")
+    body = {"expected_version": card["version"]} | {k: card[k] for k in ("contact", "vessel_ids")}
+    return call("PUT", path, "nina.northstar", body)["version"]
+
+
+def in_sync(version: int) -> bool:
+    rows = call("GET", "/sync/reconciliation", "nina.northstar")
+    row = next(r for r in rows if r["supplier_id"] == "SUP-001")
+    return (row["card_version"], row["result"]) == (version, "IN_SYNC")
 
 
 def wait_for(check, seconds: int) -> bool:
@@ -121,13 +156,20 @@ def main() -> int:
     report("API can sign in to every store", down() == set())
     report("Worker processes an event", asyncio.run(probe_worker()))
 
+    report("Web app loads and reaches the API", web_app_loads() and bool(save_card()))
+
     before = asyncio.run(read_counts())
     compose("stop", "-t", "15", "rabbitmq", "sqlserver")
     expected = {"rabbitmq", *(f"sqlserver:{c}" for c in CLIENTS)}
-    report("Outage is reported, and only for what is down", wait_for(lambda: down() == expected, 15))
+    report(
+        "Outage is reported, and only for what is down", wait_for(lambda: down() == expected, 15)
+    )
     now = states()
     running = all(not now[s].startswith("exited") for s in ("api", "worker"))
     report("API and worker keep running during the outage", running)
+
+    version = save_card()
+    report("Contact Card can be saved during the outage", version > 0, f"version {version}")
 
     compose("start", "rabbitmq", "sqlserver")
     compose("restart", "-t", "15", "mongodb")
@@ -135,6 +177,7 @@ def main() -> int:
     healthy = wait_for(lambda: all(states().get(s) == "healthy" for s in LONG_RUNNING), 60)
     report("All services are healthy again", healthy)
     report("Worker reconnects and processes an event", asyncio.run(probe_worker()))
+    report("The saved card reaches every system afterwards", wait_for(lambda: in_sync(version), 60))
     after = asyncio.run(read_counts())
     report("Data is still there after the restarts", before == after, str(after))
 
@@ -143,6 +186,8 @@ def main() -> int:
     secrets = [v.strip() for k, v in pairs if "PASSWORD" in k or "SECRET" in k]
     logs = compose("logs", "--no-color")
     report("No secret appears in the container logs", not any(s and s in logs for s in secrets))
+
+    report("No bank or tax reference appears in the container logs", "FICT-" not in logs)
 
     print(f"\n{sum(results)} of {len(results)} checks passed")
     return 0 if all(results) else 1

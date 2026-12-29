@@ -1,58 +1,29 @@
-"""Runs against the real Docker Compose services with the seeded data.
+"""Platform checks against the real services and the unchanged seed data.
 
-Skipped, visibly, when the services are not running.
+The workflow tests add suppliers, so their file sorts after this one.
 """
 
 import asyncio
-import socket
 import uuid
 from datetime import UTC, datetime
 
 import aio_pika
 import pytest
-from fastapi.testclient import TestClient
 from pymongo.errors import OperationFailure
 
-from app.config import Settings
-from app.databases import Databases, sql_connect
+from app.databases import Databases, sql_connect, tenant_sql_connect
 from app.demo_data import USERS
-from app.main import create_app
 from app.messaging import Event, Topology, connect, declare, publish
 from app.security import issue_token
 from app.seed import build_dataset
 from app.tenancy import TenantContext
-from app.worker import PROBE_EVENT, SyncWorker, foundation_handler
+from app.worker import PROBE_EVENT, SyncWorker, business_handler
 
 NORTH, BLUE = TenantContext("northstar"), TenantContext("bluewake")
 DATA = build_dataset()
 
 
-def _reachable(port: int) -> bool:
-    try:
-        socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
-        return True
-    except OSError:
-        return False
-
-
-pytestmark = [
-    pytest.mark.integration,
-    pytest.mark.skipif(
-        not all(map(_reachable, (27017, 1433, 5672))),
-        reason="Docker Compose services are not running",
-    ),
-]
-
-
-@pytest.fixture(scope="module")
-def live() -> Settings:
-    return Settings(worker_retry_delay_ms=100, worker_max_attempts=3, health_timeout_seconds=5)
-
-
-@pytest.fixture(scope="module")
-def api(live):
-    with TestClient(create_app(live)) as client:
-        yield client
+pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
@@ -154,11 +125,12 @@ def test_mongo_credentials_cannot_cross_databases(live):
         try:
             north = databases.registry(NORTH).client
             jcds = databases.jcds.client
-            await north[NORTH.registry_database].contact_cards.find_one()
+            prefix = live.database_prefix
+            await north[prefix + NORTH.registry_database].contact_cards.find_one()
             for client, name in (
-                (north, BLUE.registry_database),
-                (north, "jcds"),
-                (jcds, NORTH.registry_database),
+                (north, prefix + BLUE.registry_database),
+                (north, prefix + "jcds"),
+                (jcds, prefix + NORTH.registry_database),
             ):
                 with pytest.raises(OperationFailure, match="not authorized"):
                     await client[name].contact_cards.find_one()
@@ -169,14 +141,14 @@ def test_mongo_credentials_cannot_cross_databases(live):
 
 
 def test_sql_credentials_cannot_cross_databases(live):
-    password = live.sql_password("northstar")
+    password, prefix = live.sql_password("northstar"), live.database_prefix
     with pytest.raises(Exception, match="(?i)cannot open database|login failed"):
-        sql_connect(live, BLUE.sql_database, NORTH.sql_user, password, timeout=5)
-    connection = sql_connect(live, NORTH.sql_database, NORTH.sql_user, password, timeout=5)
+        sql_connect(live, prefix + BLUE.sql_database, prefix + NORTH.sql_user, password, timeout=5)
+    connection = tenant_sql_connect(live, NORTH, 5)
     try:
         cursor = connection.cursor()
         with pytest.raises(Exception, match="(?i)not able to access|permission"):
-            cursor.execute("SELECT * FROM erp_bluewake.procurement.supplier_master")
+            cursor.execute(f"SELECT * FROM {prefix}erp_bluewake.procurement.supplier_master")
         with pytest.raises(Exception, match="(?i)permission"):
             cursor.execute("DROP TABLE procurement.purchase_transaction")
     finally:
@@ -184,9 +156,7 @@ def test_sql_credentials_cannot_cross_databases(live):
 
 
 def test_sql_refuses_a_purchase_for_an_unassigned_vessel(live):
-    connection = sql_connect(
-        live, NORTH.sql_database, NORTH.sql_user, live.sql_password("northstar"), timeout=5
-    )
+    connection = tenant_sql_connect(live, NORTH, 5)
     try:
         # SUP-008 is assigned to VSL-N1 only.
         with pytest.raises(Exception, match="fk_purchase_supplier_vessel"):
@@ -237,7 +207,7 @@ async def run_worker(settings, handler, bodies: list, until) -> tuple[list, int]
     connection = await connect(settings)
     async with connection:
         channel = await connection.channel(publisher_confirms=True)
-        exchange, queue = await declare(channel, topology, settings.worker_retry_delay_ms)
+        exchange, queue = await declare(channel, topology, settings.worker_retry_delays_ms)
         dead = await channel.get_queue(topology.dead)
         for body in bodies:
             if isinstance(body, Event):
@@ -257,7 +227,7 @@ async def run_worker(settings, handler, bodies: list, until) -> tuple[list, int]
             stop.set()
             await task
             left = (await channel.declare_queue(topology.queue, passive=True)).declaration_result
-            for name in (topology.queue, topology.retry, topology.dead):
+            for name in (topology.queue, topology.dead, topology.retry(100)):
                 await channel.queue_delete(name)
             await channel.exchange_delete(topology.exchange)
         return found, left.message_count
@@ -291,7 +261,7 @@ def test_lasting_failure_goes_to_the_dead_queue_after_three_attempts(live):
 def test_bad_messages_are_not_retried(live):
     databases = Databases(live)
     calls = []
-    inner = foundation_handler(databases)
+    inner = business_handler(databases)
 
     async def counting(event):
         calls.append(event.client_id)
@@ -317,7 +287,7 @@ def test_duplicate_event_has_one_effect_in_the_right_registry(live):
     async def check():
         databases = Databases(live)
         handled = []
-        inner = foundation_handler(databases)
+        inner = business_handler(databases)
 
         async def counting(e):
             await inner(e)

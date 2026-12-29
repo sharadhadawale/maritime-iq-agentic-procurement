@@ -30,7 +30,7 @@ _SUPPLIERS = [
         "Panama",
         "Provisions",
         "2030-01-31",
-        {"blacklisted": True, "blacklisted_on": "2025-03-01"},
+        {"status": "BLACKLISTED", "blacklisted_on": "2025-03-01"},
     ),
     (
         "006",
@@ -55,7 +55,7 @@ _SUPPLIERS = [
         "Norway",
         "Coatings",
         "2031-01-31",
-        {"approval_status": "PENDING"},
+        {"status": "PENDING_VERIFICATION"},
     ),
     ("010", "Polar Mast Rigging", "Canada", "Rigging", None, {}),
 ]
@@ -111,8 +111,7 @@ def build_dataset() -> dict[str, list[dict]]:
             "tax_reference": f"FICT-TAX-{n}",
             "registration_number": f"FICT-REG-{n}",
             "certificate_expiry": expiry,
-            "approval_status": "APPROVED",
-            "blacklisted": False,
+            "status": "APPROVED",
             "possible_duplicate_of": None,
         }
         | overrides
@@ -145,7 +144,7 @@ def build_dataset() -> dict[str, list[dict]]:
             "client_id": client,
             "supplier_id": f"SUP-{n}",
             "legal_name": names[f"SUP-{n}"],
-            "status": "PENDING_VERIFICATION" if n == "009" else "APPROVED",
+            "status": "SUBMITTED" if n == "009" else "APPROVED",
         }
         for client, numbers in (_SUBSCRIPTIONS | {"bluewake": ["003", "008", "009"]}).items()
         for n in numbers
