@@ -4,6 +4,9 @@ A portfolio project: supplier onboarding, compliance and procurement for
 maritime shipping companies. A conventional ERP core works on its own, and one
 bounded AI agent explains what it holds. All companies, people and data are fictional.
 
+**New here?** The [walkthrough](docs/WALKTHROUGH.md) follows one purchase from P0 to P5, with
+diagrams and real examples.
+
 ![Master architecture](docs/diagrams/00-master-architecture.svg)
 
 **Status: P0 to P5 are built and tested on one computer.** It is not in production, and no real
