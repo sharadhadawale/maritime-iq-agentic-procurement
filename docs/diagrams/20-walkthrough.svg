@@ -1,8 +1,8 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1120 390' width='1120' height='390' role='img' aria-labelledby='t d'>
-<title id='t'>One purchase, followed from P0 to P5</title><desc id='d'>Read left to right, then back along the second row.</desc>
+<title id='t'>One story: Ocean Star needs a water pump</title><desc id='d'>Read left to right, then back along the second row.</desc>
 <defs><marker id='a' viewBox='0 0 8 8' refX='7' refY='4' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0 8 4 0 8z' fill='#44525f'/></marker></defs>
 <rect width='1120' height='390' fill='#fff'/>
-<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>One purchase, followed from P0 to P5</text>
+<text x='40' y='36' font-family='Segoe UI, Arial, sans-serif' font-size='21' font-weight='600' fill='#14283a'>One story: Ocean Star needs a water pump</text>
 <text x='40' y='58' font-family='Segoe UI, Arial, sans-serif' font-size='13' fill='#4c6272'>Read left to right, then back along the second row.</text>
 <path d='M240 149.0 H320' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <path d='M520 149.0 H600' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
@@ -13,36 +13,36 @@
 <path d='M320 271.0 H240' fill='none' stroke='#44525f' stroke-width='1.4' marker-end='url(#a)'/>
 <rect x='40' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='140.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P0 Sign in</text>
-<text x='140.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>The token names the</text>
-<text x='140.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>user, role and client</text>
+<text x='140.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Nina may open only</text>
+<text x='140.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Northstar&#x27;s data</text>
 <rect x='320' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='420.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P1 Register</text>
-<text x='420.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Staff ask, a verifier and</text>
-<text x='420.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>an approver agree</text>
+<text x='420.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Cheapo is checked;</text>
+<text x='420.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>two people agree</text>
 <rect x='600' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='700.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P1 Share the record</text>
-<text x='700.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>MongoDB first, then</text>
-<text x='700.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>events to SQL and vessels</text>
+<text x='700.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>The card is copied to</text>
+<text x='700.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>accounts and ship</text>
 <rect x='880' y='110' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='980.0' y='138.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P1 Buy</text>
-<text x='980.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>RFQ, quotations, order,</text>
-<text x='980.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>acknowledgement</text>
+<text x='980.0' y='155.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Ask 3 suppliers for</text>
+<text x='980.0' y='170.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>a price</text>
 <rect x='880' y='232' width='200' height='78' rx='6' fill='#e3effa' stroke='#1f5f99' stroke-width='1.5' stroke-dasharray=''/>
 <text x='980.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P2 Check and score</text>
-<text x='980.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Read documents, exclude,</text>
-<text x='980.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>then rank</text>
+<text x='980.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Cheapo out, Harbour</text>
+<text x='980.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>91.51, Anchor 89.48</text>
 <rect x='600' y='232' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
 <text x='700.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P3 Ask</text>
-<text x='700.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>One agent explains,</text>
-<text x='700.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>with sources</text>
+<text x='700.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Harbour arrives in</text>
+<text x='700.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>time, with proof</text>
 <rect x='320' y='232' width='200' height='78' rx='6' fill='#f1e9fb' stroke='#6b3fa0' stroke-width='1.5' stroke-dasharray='6 4'/>
 <text x='420.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P4 Measure</text>
-<text x='420.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Safety, accuracy, cost,</text>
-<text x='420.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>traces</text>
+<text x='420.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Tricky questions:</text>
+<text x='420.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>nothing private shown</text>
 <rect x='40' y='232' width='200' height='78' rx='6' fill='#fdf0dc' stroke='#9a5b00' stroke-width='1.5' stroke-dasharray='2 4'/>
 <text x='140.0' y='260.0' font-family='Segoe UI, Arial, sans-serif' font-size='13.5' font-weight='600' text-anchor='middle' fill='#14283a'>P5 Estimate</text>
-<text x='140.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Chance of late delivery;</text>
-<text x='140.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>decides nothing</text>
+<text x='140.0' y='277.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Late: Harbour 7%,</text>
+<text x='140.0' y='292.0' font-family='Segoe UI, Arial, sans-serif' font-size='11.5' text-anchor='middle' fill='#33475a'>Anchor 17%</text>
 <rect x='40' y='348' width='18' height='14' rx='3' fill='#e3effa' stroke='#1f5f99' stroke-dasharray=''/><text x='65' y='360' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Deterministic ERP core</text>
 <rect x='285' y='348' width='18' height='14' rx='3' fill='#f1e9fb' stroke='#6b3fa0' stroke-dasharray='6 4'/><text x='310' y='360' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Optional AI extension (P2 to P4)</text>
 <rect x='530' y='348' width='18' height='14' rx='3' fill='#fdf0dc' stroke='#9a5b00' stroke-dasharray='2 4'/><text x='555' y='360' font-family='Segoe UI, Arial, sans-serif' font-size='12' fill='#33475a'>Predictive estimate (P5)</text>

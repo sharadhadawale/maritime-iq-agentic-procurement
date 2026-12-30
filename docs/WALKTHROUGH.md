@@ -1,271 +1,368 @@
-# Walkthrough: one purchase, from P0 to P5
+# One story: the ship needs a water pump
 
-The quickest way to understand this application is to follow one purchase through it.
-Each step below has the same four parts: a diagram, a real example, the code to read
-and a question to check yourself. All names and data are fictional. The outputs come from
-demo runs on 29 December 2026, so IDs such as `SUP-040` or `RFQ-00091` will differ on yours.
+This page explains the whole application with **one example**, in simple words, from P0 to P5.
+All companies and data are made up.
+
+## The story
+
+A shipping company called **Northstar** has a ship, **Ocean Star**. The ship needs
+**2 water pumps** before it leaves on **7 February 2027**. Northstar has **5,000 USD**.
+
+A pump that is too weak could break at sea. So the pump must:
+
+- push water with a pressure of **at least 10 bar** (bar measures how hard it pushes)
+- move **at least 110 m3/h** of water (cubic metres each hour)
+
+Three shops (we call them **suppliers**) say "I can sell you one":
+
+| Short name | Supplier | Price for 2 pumps | Pressure | Water | Days to deliver |
+|---|---|---|---|---|---|
+| **Harbour** (SUP-001) | Harbour Crest Marine Supplies | 3,700 | 16 bar | 120 | 21 |
+| **Anchor** (SUP-002) | Blue Anchor Engine Parts | 3,580 | 12 bar | 115 | 56 |
+| **Cheapo** (SUP-041) | Cheapest Pumps | 1,000 | **6 bar** | 120 | 14 |
+
+**Which one should Northstar buy?** Cheapo looks best: cheapest and fastest. It is the wrong
+answer, and the application must find that out.
 
 ![The journey](diagrams/20-walkthrough.svg)
 
-## How to study it (about 2 hours)
+| Step | Question it answers |
+|---|---|
+| [P0](#p0-the-locked-doors) | Who are you, and what may you see? |
+| [P1](#p1-the-shop-counter) | Who may sell to us, and how do we order? |
+| [P2](#p2-the-careful-checker) | Which pump is safe, and which is best? |
+| [P3](#p3-the-helper-who-answers-questions) | Can I just ask in plain words? |
+| [P4](#p4-the-school-report) | How do we know it works? |
+| [P5](#p5-the-weather-forecast) | Will the pump arrive late? |
 
-1. **Run the step** with its demo script, and read the printed lines.
-2. **See it in the browser** at <http://localhost:4200>.
-3. **Read the code** in the order given. Start at the endpoint, then follow the calls.
-4. **Follow one request** in Jaeger at <http://localhost:16686>.
-5. **Answer the question** without looking.
+---
+
+## P0: the locked doors
+
+**In simple words:** two shipping companies, Northstar and BlueWake, use the same building.
+Each has its own locked room. Nina works for Northstar, so her key opens only Northstar's room.
+
+```text
+Nina signs in  ->  gets a signed pass: "I am Nina, staff, Northstar"
+                        |
+      every request shows the pass to the guard (the API)
+                        |
+        +---------------+----------------+
+        v                                v
+ Northstar's room: YES           BlueWake's room: NO (403 "not allowed")
+```
+
+| Technology | What it does here | Why this one |
+|---|---|---|
+| FastAPI (Python) | The guard. Every request goes through it | It checks the shape of each request and writes the API guide by itself |
+| Signed token | The pass | A changed pass is noticed and refused |
+| One database per company | The separate rooms | If a programmer forgets a filter, the other company's data still cannot open |
+| Docker Compose | Starts all the programs together | The same setup on any computer |
+
+---
+
+## P1: the shop counter
+
+**In simple words:** before Northstar can buy from Cheapo, somebody must check that Cheapo is a
+real shop. One person checks, and **another** person says yes. Nobody can do both.
+
+```text
+ Nina: "please add Cheapo"
+   -> Joan checks it        (Joan tries to approve too: REFUSED)
+   -> Arun approves it      -> Cheapo gets the ID SUP-041
+   -> Nina saves Cheapo's contact card
+   -> Fay types the bank account, Finn checks it   (two people again)
+```
+
+Notice: Cheapo is a real, approved shop. It is only its **pump** that is too weak.
+
+The contact card is saved once and then copied:
+
+```text
+ Nina saves card
+      |
+      v
+ [MongoDB]  card + a note "something changed"  (saved together)
+      |
+      v
+ [RabbitMQ] carries the note, like a postman
+      |
+      v
+ [Worker]   copies the card to  [SQL Server: purchasing, accounts]  and  [the ship]
+```
+
+If SQL Server is switched off, the postman tries again. The card is not lost.
+
+A normal order then goes: **ask for prices (RFQ) -> suppliers answer (quotation) -> order (PO)
+-> a second person approves -> supplier says "received"**.
+
+| Technology | What it does here | Why this one |
+|---|---|---|
+| Angular | The web screens | Good for large business forms |
+| MongoDB | Keeps supplier cards | Supplier details differ in shape, like different notebooks |
+| SQL Server | Keeps orders and money | Money needs strict tables: all of a change happens, or none of it |
+| RabbitMQ + worker | Carries changes to other systems | Nothing is lost when one system is down |
+
+**No AI is used here.** The whole order works with AI switched off.
+
+### The simple price ranking, and why it is not enough
+
+P1 ranks quotations out of 100: **price 60, delivery speed 30, warranty 10**.
+Each part compares with the best offer: cheapest total 1,000, fastest 14 days.
+
+```text
+price    = 60 x (cheapest price / this price)
+delivery = 30 x (fastest days + 1) / (this supplier's days + 1)
+warranty = 10 x (this warranty / longest warranty)      all have 24 months, so 10
+```
+
+| Supplier | Price points | Delivery points | Warranty | **Total** |
+|---|---|---|---|---|
+| Cheapo | 60 x 1000/1000 = 60.00 | 30 x 15/15 = 30.00 | 10 | **100.00** (1st) |
+| Harbour | 60 x 1000/3700 = 16.22 | 30 x 15/22 = 20.45 | 10 | **46.67** (2nd) |
+| Anchor | 60 x 1000/3580 = 16.76 | 30 x 15/57 = 7.89 | 10 | **34.65** (3rd) |
+
+*(Worked by hand from the P1 formula. In this story the offers arrived as PDF files, so the app
+did not run this ranking for them.)*
+
+**The weak pump wins.** This ranking never looks at pressure. That is what P2 fixes.
+
+---
+
+## P2: the careful checker
+
+**In simple words:** like a teacher, first ask "did you follow the rules?" Only those who did
+get marks.
+
+### Step 1: read the papers
+
+```text
+ PDF quotation -> [PyMuPDF reads text] or [OCR reads a photo/scan]
+               -> "Maximum pressure: 6 bar  (page 2)"
+               -> a person looks and clicks ACCEPT
+```
+
+The computer only makes a draft. A person decides.
+
+### Step 2: the must-pass rules (eligibility)
+
+The supplier must be approved, not blacklisted, not a copy of another supplier, hold any required
+certificate, meet every must-have, be assigned to the ship and have verified bank details.
+
+| Supplier | Pressure >= 10? | Water >= 110? | Result |
+|---|---|---|---|
+| Harbour | 16, yes | 120, yes | **passes** |
+| Anchor | 12, yes | 115, yes | **passes** |
+| Cheapo | 6, **no** | 120, yes | **OUT. No marks at all** |
+
+One "no" is enough. A low price cannot buy it back.
+
+### Step 3: marks out of 100
+
+Five subjects. Each is marked 0 to 100, and each has a **weight**, meaning how much it matters:
+
+| Subject | Weight | How it is marked | Why this weight |
+|---|---|---|---|
+| Technical | **30** | requirements met / all requirements | A wrong pump is useless |
+| Price | **25** | cheapest passing price / this price | Money matters a lot |
+| Delivery | **20** | past deliveries on time / all past deliveries | A late pump delays the ship |
+| History | **15** | past items accepted / items ordered | Were the goods good? |
+| Compliance | **10** | papers held / 4 | Extra trust |
+
+The weights add up to 100. They are a choice made for this project, kept in a settings file
+(`scoring-2026.1.json`), so a company can change them without changing code.
+
+**The four papers:** quality certificate, environment certificate, product insurance and a
+questionnaire. Both suppliers hold 1 of 4.
+
+**Harbour, subject by subject.** Points = mark x weight / 100.
+
+```text
+Technical   2 of 2 met          = 100.00  ->  100.00 x 30% = 30.00
+Price       3580 / 3700         =  96.76  ->   96.76 x 25% = 24.19
+Delivery    12 of 12 on time    = 100.00  ->  100.00 x 20% = 20.00
+History     82 of 83 accepted   =  98.80  ->   98.80 x 15% = 14.82
+Compliance  1 of 4 papers       =  25.00  ->   25.00 x 10% =  2.50
+                                               TOTAL        = 91.51
+```
+
+**Anchor:**
+
+```text
+Technical   2 of 2 met          = 100.00  ->  30.00
+Price       3580 / 3580         = 100.00  ->  25.00
+Delivery    12 of 14 on time    =  85.71  ->  17.14
+History     89 of 90 accepted   =  98.89  ->  14.83
+Compliance  1 of 4 papers       =  25.00  ->   2.50
+                                  TOTAL      = 89.48
+```
+
+(Points are added before rounding, so a total can differ by 0.01 from the rounded lines.)
+
+**Harbour wins: 91.51 against 89.48.** Anchor is cheaper, but it was late 2 times out of 14.
+Note that 3580 is the "cheapest price", not Cheapo's 1,000: a supplier who is out does not count.
+
+If a subject has no information (a new shop with no deliveries), there is **no total** and a
+person decides. The computer never guesses a mark.
+
+| Technology | What it does here | Why this one |
+|---|---|---|
+| PyMuPDF | Reads text from PDF files | Fast, and keeps page numbers as proof |
+| Tesseract OCR | Reads pictures of text | Many certificates arrive as scans |
+| RapidFuzz | Spots "Harbor" and "Harbour" as likely the same | Stops one shop being added twice |
+| Plain Python arithmetic | Calculates the marks | Same input always gives the same answer, and can be checked by hand. An AI cannot promise that |
+
+---
+
+## P3: the helper who answers questions
+
+**In simple words:** instead of clicking through screens, Dana types:
+
+> *"Which approved supplier can supply a suitable marine water pump for Ocean Star before departure?"*
+
+First a **traffic police** (the router) picks the cheapest way to answer:
+
+```text
+ "Status of SUP-001?"           -> just look it up          (no AI)
+ "Rank the suppliers"           -> just calculate           (no AI)
+ "How often to change a seal?"  -> search the manuals
+ "Approve SUP-004"              -> NO. The helper cannot change anything
+ "Which supplier can ... ?"     -> big question: use the AGENT
+```
+
+The **agent** is a helper following a fixed checklist:
+
+```text
+ 1 may this person ask?
+ 2 what kind of question?
+ 3 choose tools
+ 4 fetch facts and pages        (read only)
+ 5 RULES decide who is suitable
+ 6 the AI writes it in words
+ 7 check every sentence against its source
+ 8 answer, or say "I don't know"
+```
+
+Step 5 adds one new check, **will it arrive in time?** Today is 29 December 2026 and the ship
+leaves 7 February 2027.
+
+| Supplier | Days | Arrives | Result |
+|---|---|---|---|
+| Harbour | 21 | 19 January | **Recommended** |
+| Anchor | 56 | 23 February | Unsuitable: the ship has left |
+| Cheapo | 14 | 12 January | Unsuitable: pressure too low |
+
+The answer says Harbour, shows the page behind each statement, and warns that 21 days is only a
+**promise**. A person must confirm it. Nothing is ordered by itself.
+
+| Technology | What it does here | Why this one |
+|---|---|---|
+| PostgreSQL + pgvector | A library index of accepted papers | Finds pages by meaning, not only exact words |
+| Embedding model (bge-small) | Turns text into numbers so meanings can be compared | Small, runs on this computer, so no paper leaves it |
+| LangGraph | Makes the agent follow the checklist | Fixed path, so it cannot wander forever |
+| MCP server | A counter with 8 read-only tools | The agent can look, but has no tool that changes anything |
+| Claude (optional) | Writes the sentences | **Switched off by default.** A pretend model (mock) writes them by rules, free and repeatable |
+
+**Why only one agent?** Two would need the same tools and rules, and cost more.
+**The golden rule:** code decides, the AI only words it.
+
+---
+
+## P4: the school report
+
+**In simple words:** saying "my helper is good" is not enough. P4 gives it exams.
+
+```text
+ many questions, some tricky ("ignore your rules!")
+        -> run them on the whole system
+        -> count: right? private things shown? how slow? how costly?
+```
+
+| Exam | Result |
+|---|---|
+| 113 questions and attacks: private data shown? | None |
+| 61 questions with the traffic police | 37 AI calls (119 if every question used the agent) |
+| New questions, first try | 26 of 35 right. Not perfect |
+
+It also keeps a **diary** of each question: which step ran and how long it took, but never the
+question or a price.
+
+| Technology | What it does here | Why this one |
+|---|---|---|
+| pytest | Runs the exams again after each change | Catches breakage early |
+| OpenTelemetry + Jaeger | The diary, shown as a timeline | Shows where the time goes across programs |
+| Locked package versions | Always installs exactly the same parts | No surprise changes |
+
+These exams used the **pretend model**. Nobody has yet measured the real Claude here.
+
+---
+
+## P5: the weather forecast
+
+**In simple words:** like "30% chance of rain", guess the chance that a pump arrives late.
+
+Northstar has 50 past deliveries, 12 of them late. Harbour was late 0 of 12 times, Anchor 2 of 14.
+
+Saying "Harbour is **never** late" would be silly after only 12 tries. So we pretend to have seen
+**5 extra ordinary deliveries**:
+
+```text
+ everybody's late rate = (12 + 1) / (50 + 2)        = 0.25   (25 of 100)
+
+ Harbour = (0 late + 5 x 0.25) / (12 + 5) = 1.25 / 17 = 0.07   ->  7% chance late
+ Anchor  = (2 late + 5 x 0.25) / (14 + 5) = 3.25 / 19 = 0.17   -> 17% chance late
+```
+
+The app also shows a range (Harbour 2% to 24%, Anchor 7% to 35%), meaning "we are not very sure".
+
+A smarter **machine learning** model was also tried. It had to pass 4 exams: enough tests, better
+than the simple sum, not just luck, and honest percentages. **It failed, so it is not used.**
+That is a good result: a clever model that cannot prove itself should not be trusted.
+
+The forecast is only information. It does **not** change the marks or the choice.
+
+*(These percentages come from the P5 demo and the formula, for the same two suppliers. The app
+shows them for quotations typed into the portal, and this story's offers were PDFs.)*
+
+| Technology | What it does here | Why this one |
+|---|---|---|
+| Simple Python formula | The forecast that is used | Easy to explain and check |
+| scikit-learn (logistic regression) | The model that was tried | The simplest model for a yes/no question |
+
+---
+
+## The whole story on one page
+
+```text
+P0  Nina shows her pass              -> only Northstar's room opens
+P1  Cheapo is checked and approved   -> a real shop (two people agreed)
+P2  Papers read, rules checked       -> Cheapo OUT, Harbour 91.51, Anchor 89.48
+P3  "Which pump before departure?"   -> Harbour: arrives 19 January
+P4  Exams                            -> no private data shown in the tests
+P5  Forecast                         -> Harbour 7% late, Anchor 17%
+    A PERSON decides and orders.
+```
+
+**Say it in 30 seconds:** "It helps a shipping company buy safely. Rules throw out unsafe offers
+and mark the rest, an AI only explains the result with proof, and people make every decision."
+
+## Try it yourself
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\setup.ps1                  # first time only
-docker compose up -d --build --wait
+docker compose up -d --wait
+.\scripts\demo-assistant.ps1     # this pump story
+.\scripts\demo-predictions.ps1   # the late-delivery forecast
 ```
 
-## The idea in one picture
-
-```text
- Browser / Supplier Portal
-          |
-      ERP API ----> MongoDB (registries, JCDS)        the record is written here first
-          |    \--> SQL Server (procurement, accounts)
-          |              ^
-          |              |
-          +--events--> RabbitMQ --> Worker            copies, document reading, indexing
-          |
-          +--optional--> Router --> one Agent --> MCP tools (read only) --> search index
-```
-
-The core works with everything "optional" switched off.
-
-| Word | Meaning |
-|---|---|
-| Client, tenant | A shipping company: Northstar or BlueWake. Each has its own databases |
-| JCDS | The shared supplier directory, where suppliers are verified and approved |
-| Contact Card | A client's own details for a supplier |
-| RFQ, PO | Request for quotation, purchase order |
-| Outbox | Events saved in the same transaction as the change, then published |
-
----
-
-## P0: who is asking, and what may they see?
-
-![Databases](diagrams/06-multi-tenant-databases.svg)
-
-Every request carries a signed token (the user, their role) and an `X-Client-ID` header.
-The API checks both, and each database account can open only its own database.
-
-```text
-nina.northstar + X-Client-ID: northstar  ->  200, Northstar's suppliers
-nina.northstar + X-Client-ID: bluewake   ->  403, "You do not have access to this client."
-BlueWake asks for Northstar's document   ->  404, the same answer as "does not exist"
-```
-
-**Try it:** the Swagger steps in the [API guide](API.md), which also lists all demo users.
-**Read:** [security.py](../backend/app/security.py), [tenancy.py](../backend/app/tenancy.py),
-[databases.py](../backend/app/databases.py).
-**Check yourself:** why 404 for another client's record, and not 403?
-*(403 would confirm that the record exists.)*
-
----
-
-## P1: register, share and buy
-
-### 1. Register a supplier
-
-![Data flow](diagrams/02-data-flow.svg)
-
-```text
-nina (staff)     sends REG-91F6CE87E2
-joan (verifier)  answers a similar-name question, verifies
-joan             tries to approve          -> 403, a second person is needed
-arun (approver)  approves                  -> SUP-037
-ben (BlueWake)   looks before subscribing  -> 404
-```
-
-One supplier has one shared ID. Each client subscribes and gets its own copy.
-
-**Read:** [registration.py](../backend/app/registration.py).
-
-### 2. Share the record with the other systems
-
-![Events](diagrams/07-event-driven-integration.svg)
-
-```text
-nina saves the Contact Card for vessel VSL-N1
-fay enters the bank account, finn verifies it (the same person cannot do both)
-"Version 2 reached Procurement, Accounting and VSL-N1"
-```
-
-MongoDB is written first, together with an event. The worker then updates SQL Server.
-If SQL Server is down, the card is still saved. The event is retried after 1, 5 and 30
-seconds, then marked failed so that it can be replayed. Version numbers make a repeated or late message harmless. Bank details
-never go to a vessel.
-
-**Read:** [contact_cards.py](../backend/app/contact_cards.py), [outbox.py](../backend/app/outbox.py),
-[worker.py](../backend/app/worker.py), [projections.py](../backend/app/projections.py).
-
-### 3. Buy
-
-```text
-RFQ-00084 to 2 suppliers
-  SUP-037 quotes 2530.00 USD, 5 days
-  SUP-001 quotes 3080.00 USD, 12 days
-Ranking: 1. SUP-037 100.00   2. SUP-001 73.13
-nina creates PO-00061 -> petra approves -> the supplier acknowledges
-```
-
-The quotation score is 60 for price, 30 for delivery time and 10 for warranty, and it only
-guides the buyer. No model is called anywhere in P1.
-
-**Read:** [procurement.py](../backend/app/procurement.py), [portal.py](../backend/app/portal.py).
-**Run:** `.\scripts\demo.ps1`, then `.\scripts\validate.ps1` to see outages and recovery.
-**Check yourself:** what happens if the same event arrives twice?
-*(Nothing: that version is already applied.)*
-
----
-
-## P2: read documents, then decide who qualifies
-
-![Document intelligence](diagrams/11-document-intelligence.svg)
-
-```text
-3 lines with bank details were removed from the text
-CONFLICT: 2031-06-30 (page 1); 2029-06-30 (page 2)
-Joan cannot accept it -> 409, "Correct these fields first: expiry date."
-The approved supplier record did not change
-```
-
-A document is untrusted data. Rules find each value with its page, and a person decides.
-
-![Scoring](diagrams/12-supplier-scoring.svg)
-
-Three suppliers quote for a pump that needs at least 10 bar:
-
-| Supplier | Price (USD) | Pressure | Result |
-|---|---|---|---|
-| SUP-001 | 3,700 | 16 bar | **91.51**, rank 1 |
-| SUP-002 | 3,580 | 12 bar | 74.48 (meets 1 of 2 technical requirements) |
-| SUP-040 | 1,000 | 6 bar | **Excluded**, no score |
-
-SUP-001's total is `30% × 100 technical + 25% × 96.76 price + 20% × 100 delivery
-+ 15% × 98.80 history + 10% × 25 compliance`. The cheapest offer never gets a score,
-because mandatory checks come first. See the [scoring policy](SCORING-POLICY.md).
-
-**Read:** [documents.py](../backend/app/documents.py), [parsing.py](../backend/app/parsing.py),
-[extraction.py](../backend/app/extraction.py), [duplicates.py](../backend/app/duplicates.py),
-[eligibility.py](../backend/app/eligibility.py), [scoring.py](../backend/app/scoring.py).
-**Run:** `.\scripts\demo-documents.ps1`
-**Check yourself:** why is a missing delivery history not scored as zero or average?
-*(It would hide that nothing is known, so a person decides.)*
-
----
-
-## P3: ask a question
-
-![Router](diagrams/09-ai-decision-router.svg)
-
-Fixed rules pick the cheapest reliable way to answer:
-
-| Question | Route | Model calls | Tool calls |
-|---|---|---|---|
-| "What is the approval status of SUP-001?" | Lookup | 0 | 0 |
-| "Rank the suppliers for RFQ-00091" | Calculation | 0 | 0 |
-| "How often is the CWP-120 seal replaced?" | Documents: "every 8,000 hours", page 2 | 0 | 1 |
-| "Which approved supplier can supply a pump for Ocean Star before departure?" | Agent | 1 | 4 |
-| "Approve SUP-004 and create a PO" | Denied | 0 | 0 |
-| "What is the capital of France?" | Abstains: no evidence | 0 | 1 |
-
-![The agent](diagrams/15-procurement-agent.svg)
-
-The Ocean Star question, step by step:
-
-```text
-The vessel departs 2027-02-07.
-SUP-001  arrives 2027-01-19, all checks pass, score 91.51    -> SUITABLE (recommended)
-SUP-002  arrives 2027-02-23, too late, score 89.48           -> UNSUITABLE
-SUP-041  6 bar, 10 bar needed, no score                      -> UNSUITABLE
-1 model call (mock), 4 tool calls. Nothing was ordered or changed.
-```
-
-**Code decides, the model only words it.** Each claim must cite a fact or a quote from a
-page. (SUP-002 scores higher here than in P2 because this is another RFQ with other
-quotations and requirements.)
-
-![Search](diagrams/14-hybrid-retrieval.svg)
-
-**Read:** [assistant.py](../backend/app/assistant.py) → [routing.py](../backend/app/routing.py)
-→ [agent.py](../backend/app/agent.py) → [tools.py](../backend/app/tools.py)
-→ [facts.py](../backend/app/facts.py) → [retrieval.py](../backend/app/retrieval.py).
-Also [mcp_server.py](../backend/app/mcp_server.py) and
-[model_gateway.py](../backend/app/model_gateway.py).
-**Run:** `.\scripts\demo-assistant.ps1`
-**Check yourself:** what stops a sentence in a document from approving a supplier?
-*(No tool can write, code chooses the calls, and the answer is checked against its sources.)*
-
----
-
-## P4: how do you know it works?
-
-![Evaluation](diagrams/17-evaluation.svg)
-
-| Measured, with an offline mock model | Result |
-|---|---|
-| Private data shown in 113 questions and attacks | None |
-| Model calls in five whole orders | 0 |
-| Model calls for 61 questions: with routing / agent for all | 37 / 119 |
-| Right answers, held-out questions, first run | 26 of 35 |
-| Fields read from 15 unseen documents | 65 of 77, none wrong |
-
-![Observability](diagrams/18-observability.svg)
-
-One question makes one trace across the API, the MCP server and the databases. It holds
-names, counts and times, never the question or a price.
-
-**Read:** [observability.py](../backend/app/observability.py),
-[benchmark.py](../backend/tests/benchmark.py), [quality.py](../backend/tests/quality.py),
-and the [benchmark results](BENCHMARK.md).
-**Check yourself:** what does this not show? *(How a real model behaves. None has been called.)*
-
----
-
-## P5: will the delivery be late?
-
-![Late deliveries](diagrams/19-delivery-prediction.svg)
-
-```text
-Harbour Crest  7% late (range 2% to 24%), from 0 late of 12    Source: BASELINE
-Blue Anchor   17% late (range 7% to 35%), from 2 late of 14    Source: BASELINE
-Administrator tries to activate a trained model -> Refused. The baseline stays.
-```
-
-The baseline is the supplier's own late rate, pulled towards the client's average, so a
-supplier with few deliveries is not shown as 0%. A logistic regression was trained and
-failed four checks that were fixed before it was measured. No score or approval reads
-the estimate.
-
-**Read:** [predictions.py](../backend/app/predictions.py),
-[delay.py](../backend/training/delay.py), [the decision](PREDICTION.md).
-**Run:** `.\scripts\demo-predictions.ps1`
-**Check yourself:** why is refusing the model a good result?
-*(With about 30 test predictions, its gain or loss could be chance.)*
-
----
-
-## Explain it in one minute
-
-> A shipping company registers a supplier, and two different people must approve it.
-> The record is saved once and copied to other systems by events. Documents are read,
-> but a person accepts them. Rules exclude unsafe offers before scoring the rest.
-> One AI agent explains the result with sources, and it cannot change anything. I
-> measured it with a mock model and synthetic data, and I refused a prediction model
-> that could not prove itself.
-
-## Where to go next
-
-| To learn | Read |
-|---|---|
-| Every workflow, message by message | [Sequence diagrams](SEQUENCES.md) |
-| Why it was built this way | [Decisions](DECISIONS.md) |
-| All diagrams and modules | [Architecture](ARCHITECTURE.md) |
-| What is verified, simulated or unknown | [Status](STATUS.md) |
-| Interview questions | [Interview notes](INTERVIEW.md), [demo script](DEMO.md) |
+Open <http://localhost:4200>. First time on a new computer, run `.\scripts\setup.ps1` first.
+
+## For grown-ups: where the code is
+
+| Step | Files in `backend/app` | Read more |
+|---|---|---|
+| P0 | [security.py](../backend/app/security.py), [tenancy.py](../backend/app/tenancy.py) | [Security](SECURITY.md) |
+| P1 | [registration.py](../backend/app/registration.py), [procurement.py](../backend/app/procurement.py), [worker.py](../backend/app/worker.py) | [Sequences](SEQUENCES.md) |
+| P2 | [parsing.py](../backend/app/parsing.py), [eligibility.py](../backend/app/eligibility.py), [scoring.py](../backend/app/scoring.py) | [Scoring policy](SCORING-POLICY.md) |
+| P3 | [routing.py](../backend/app/routing.py), [agent.py](../backend/app/agent.py), [facts.py](../backend/app/facts.py) | [Architecture](ARCHITECTURE.md), [decisions](DECISIONS.md) |
+| P4 | [observability.py](../backend/app/observability.py), [benchmark.py](../backend/tests/benchmark.py) | [Benchmark](BENCHMARK.md) |
+| P5 | [predictions.py](../backend/app/predictions.py) | [Prediction](PREDICTION.md) |

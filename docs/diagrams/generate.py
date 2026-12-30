@@ -527,16 +527,16 @@ def main():
     d.save()
 
 
-    d = Diagram("20-walkthrough", "One purchase, followed from P0 to P5",
+    d = Diagram("20-walkthrough", "One story: Ocean Star needs a water pump",
                 "Read left to right, then back along the second row.")
-    d.box("p0", 0, 0, "P0 Sign in", "The token names the", "user, role and client", kind="core")
-    d.box("reg", 1, 0, "P1 Register", "Staff ask, a verifier and", "an approver agree")
-    d.box("sync", 2, 0, "P1 Share the record", "MongoDB first, then", "events to SQL and vessels")
-    d.box("buy", 3, 0, "P1 Buy", "RFQ, quotations, order,", "acknowledgement")
-    d.box("doc", 3, 1, "P2 Check and score", "Read documents, exclude,", "then rank")
-    d.box("ask", 2, 1, "P3 Ask", "One agent explains,", "with sources", kind="ai")
-    d.box("eval", 1, 1, "P4 Measure", "Safety, accuracy, cost,", "traces", kind="ai")
-    d.box("ml", 0, 1, "P5 Estimate", "Chance of late delivery;", "decides nothing", kind="ml")
+    d.box("p0", 0, 0, "P0 Sign in", "Nina may open only", "Northstar's data", kind="core")
+    d.box("reg", 1, 0, "P1 Register", "Cheapo is checked;", "two people agree")
+    d.box("sync", 2, 0, "P1 Share the record", "The card is copied to", "accounts and ship")
+    d.box("buy", 3, 0, "P1 Buy", "Ask 3 suppliers for", "a price")
+    d.box("doc", 3, 1, "P2 Check and score", "Cheapo out, Harbour", "91.51, Anchor 89.48")
+    d.box("ask", 2, 1, "P3 Ask", "Harbour arrives in", "time, with proof", kind="ai")
+    d.box("eval", 1, 1, "P4 Measure", "Tricky questions:", "nothing private shown", kind="ai")
+    d.box("ml", 0, 1, "P5 Estimate", "Late: Harbour 7%,", "Anchor 17%", kind="ml")
     d.edge("p0", "reg").edge("reg", "sync").edge("sync", "buy").edge("buy", "doc")
     d.edge("doc", "ask").edge("ask", "eval").edge("eval", "ml")
     d.save()
