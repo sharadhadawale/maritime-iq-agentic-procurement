@@ -3,6 +3,8 @@
 This page explains the whole application with **one example**, in simple words, from P0 to P5.
 All companies and data are made up.
 
+**Next:** [module by module](MODULES.md) shows each module, and where the agent, MCP and RAG sit.
+
 ## The story
 
 A shipping company called **Northstar** has a ship, **Ocean Star**. The ship needs

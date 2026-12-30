@@ -27,6 +27,7 @@ Diagrams are SVG files in [`docs/diagrams`](diagrams), drawn by
 | [Observability](diagrams/18-observability.svg) | Low-level design of traces and usage numbers |
 | [Late deliveries](diagrams/19-delivery-prediction.svg) | Input, process and output of P5 |
 | [Walkthrough](diagrams/20-walkthrough.svg) | One purchase from P0 to P5, explained in the [walkthrough](WALKTHROUGH.md) |
+| [Modules](diagrams/21-modules.svg) | Modules and the AI parts, explained in the [module guide](MODULES.md) |
 
 ## Three layers
 

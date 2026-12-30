@@ -541,5 +541,27 @@ def main():
     d.edge("doc", "ask").edge("ask", "eval").edge("eval", "ml")
     d.save()
 
+    d = Diagram("21-modules", "Modules, and where the agent, MCP and RAG sit",
+                "The AI row only reads. Every change is made in the two rows above.")
+    d.zone("Company Registry and Accounting", 0, 0, 3, 0).zone("Checking and buying", 0, 1, 3, 1)
+    d.zone("AI helper: reads only", 0, 2, 3, 2)
+    d.box("rc", 0, 0, "1. Registry: client", "Staff ask to add", "a supplier")
+    d.box("rj", 1, 0, "2. Registry: JCDS", "Verify, then approve.", "One shared ID")
+    d.box("card", 2, 0, "3. Contact Card", "Client's own contact,", "bank, vessels")
+    d.box("docs", 1, 1, "4. Documents, scoring", "Read, review,", "exclude, rank")
+    d.box("ves", 0, 1, "8. Vessels (simulated)", "Gets the card copy,", "without bank details")
+    d.box("acc", 3, 0, "6. Accounting", "Second person verifies", "the bank account")
+    d.box("pro", 2, 1, "5. Procurement", "RFQ, quotations,", "purchase order")
+    d.box("por", 3, 1, "7. Supplier Portal", "Supplier quotes and", "acknowledges")
+    d.box("rt", 0, 2, "Router", "Picks the cheapest", "reliable way", kind="ai")
+    d.box("ag", 1, 2, "Agent (only one)", "LangGraph,", "a fixed checklist", kind="ai")
+    d.box("mcp", 2, 2, "MCP server", "8 read-only tools", kind="ai")
+    d.box("rag", 3, 2, "RAG search", "PostgreSQL, pgvector", "accepted pages only", kind="ai")
+    d.edge("rc", "rj", "request").edge("rj", "card", "approved").edge("card", "pro", "events")
+    d.edge("card", "acc").edge("docs", "pro").edge("pro", "por", both=True)
+    d.edge("rt", "ag").edge("ag", "mcp", "asks").edge("mcp", "rag", "search")
+    d.edge("mcp", "pro", "reads")
+    d.save()
+
 if __name__ == "__main__":
     main()
